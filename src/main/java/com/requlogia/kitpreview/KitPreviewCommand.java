@@ -37,7 +37,7 @@ final class KitPreviewCommand implements TabExecutor {
         }
         if (args.length == 1 && args[0].equalsIgnoreCase("admin")) {
             if (player.hasPermission("kitpreview.admin")) {
-                admin.catalog(player, 0);
+                showNextTick(player, () -> admin.catalog(player, 0));
             } else {
                 player.sendMessage("You do not have permission to manage kits.");
             }
@@ -48,16 +48,26 @@ final class KitPreviewCommand implements TabExecutor {
             return true;
         }
         if (args.length == 0) {
-            menus.catalog(player, 0);
+            showNextTick(player, () -> menus.catalog(player, 0));
             return true;
         }
         if (args.length > 1 && args[0].equalsIgnoreCase("open")) {
-            open(player, String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
+            String key = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
+            showNextTick(player, () -> open(player, key));
             return true;
         }
         String adminHelp = player.hasPermission("kitpreview.admin") ? " | admin | reload" : "";
         player.sendMessage("Usage: /" + label + " [open <kit>" + adminHelp + "]");
         return true;
+    }
+
+    private void showNextTick(Player player, Runnable show) {
+        // Menu plugins can dispatch player commands inside an inventory click event.
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (player.isOnline()) {
+                show.run();
+            }
+        });
     }
 
     private void reload(CommandSender sender) {
@@ -75,6 +85,9 @@ final class KitPreviewCommand implements TabExecutor {
     }
 
     private void open(Player player, String key) {
+        if (!player.hasPermission("kitpreview.use")) {
+            return;
+        }
         var matches = menus.visibleKits(player).stream().filter(kit -> kit.id().equalsIgnoreCase(key)
                 || (!key.contains(":") && kit.name().equalsIgnoreCase(key))).toList();
         if (matches.isEmpty()) {

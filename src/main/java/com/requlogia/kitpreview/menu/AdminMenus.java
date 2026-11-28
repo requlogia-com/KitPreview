@@ -110,7 +110,9 @@ public final class AdminMenus {
                 player.sendMessage("You need cmi.command.kiteditor to open the CMI kit editor.");
                 return;
             }
-            player.performCommand("cmi:cmi kiteditor");
+            if (!player.performCommand("cmi:cmi kiteditor")) {
+                player.sendMessage("The CMI kit editor command is unavailable.");
+            }
         }
     }
 

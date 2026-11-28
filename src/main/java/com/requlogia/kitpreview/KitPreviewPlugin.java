@@ -5,8 +5,10 @@ import com.requlogia.kitpreview.menu.PreviewMenus;
 import com.requlogia.kitpreview.menu.PreviewStyles;
 import com.requlogia.kitpreview.provider.KitProviders;
 import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.logging.Level;
@@ -24,9 +26,12 @@ public final class KitPreviewPlugin extends JavaPlugin {
         }
         styles = new PreviewStyles(stylePath);
         try {
+            validateMainConfig();
             styles.reload();
         } catch (IOException | InvalidConfigurationException exception) {
-            getLogger().log(Level.SEVERE, "Could not load previews.yml", exception);
+            getLogger().log(Level.SEVERE, "Could not load KitPreview settings", exception);
+            getServer().getPluginManager().disablePlugin(this);
+            return;
         }
         var providers = new KitProviders(getServer().getPluginManager(), getLogger());
         menus = new PreviewMenus(this, providers, styles);
@@ -38,9 +43,14 @@ public final class KitPreviewPlugin extends JavaPlugin {
     }
 
     void reloadSettings() throws IOException, InvalidConfigurationException {
+        validateMainConfig();
         styles.reload();
         reloadConfig();
         menus.closeAll();
+    }
+
+    private void validateMainConfig() throws IOException, InvalidConfigurationException {
+        new YamlConfiguration().load(new File(getDataFolder(), "config.yml"));
     }
 
     @Override
