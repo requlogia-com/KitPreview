@@ -4,3 +4,14 @@ main: com.requlogia.kitpreview.KitPreviewPlugin
 api-version: '1.21.11'
 description: Browse and customize previews of kits from supported Minecraft plugins.
 softdepend: [Essentials, CMI]
+commands:
+  kitpreview:
+    description: Browse kit previews or open a kit by name.
+    aliases: [kp]
+permissions:
+  kitpreview.use:
+    description: Open the kit catalog and previews.
+    default: true
+  kitpreview.view.all:
+    description: Preview every enabled kit regardless of the provider's kit permission.
+    default: op

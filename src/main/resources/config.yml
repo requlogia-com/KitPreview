@@ -1,0 +1,10 @@
+menu:
+  catalog-title: '&8Kits'
+  preview-title: '&8Kit &7| &f{kit}'
+  catalog-icon: CHEST
+  footer: GRAY_STAINED_GLASS_PANE
+  # GRID follows grid-slots. INVENTORY shows storage, hotbar, armor and offhand.
+  layout: GRID
+  # An empty list uses slots 0-44. A custom list is read in the order entered.
+  catalog-slots: []
+  grid-slots: []
