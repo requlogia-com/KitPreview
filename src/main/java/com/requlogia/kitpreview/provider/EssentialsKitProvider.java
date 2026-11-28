@@ -56,7 +56,11 @@ public final class EssentialsKitProvider implements KitProvider {
         return new KitContents(items, unreadable);
     }
 
-    private ItemStack decode(String line) throws Exception {
+    public EssentialsKitEditor editor(KitSummary kit) throws Exception {
+        return new EssentialsKitEditor(essentials, this, kit.name());
+    }
+
+    ItemStack decode(String line) throws Exception {
         if (line.startsWith("@")) {
             SerializationProvider serializer = essentials.provider(SerializationProvider.class);
             if (serializer == null) {

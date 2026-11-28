@@ -1,5 +1,6 @@
 package com.requlogia.kitpreview.menu;
 
+import com.requlogia.kitpreview.provider.EssentialsKitProvider;
 import com.requlogia.kitpreview.provider.KitProviders;
 import com.requlogia.kitpreview.provider.KitSummary;
 import org.bukkit.Material;
@@ -8,6 +9,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.IOException;
 import java.util.Base64;
 import java.util.function.Consumer;
 import java.util.logging.Level;
@@ -76,9 +78,40 @@ public final class AdminMenus {
                 update(player, kit, catalogPage, section -> section.set("hidden", section.getBoolean("hidden") ? null : true)));
         view.put(16, MenuView.icon(Material.SPYGLASS, "&eOpen preview"), click ->
                 previews.adminPreview(player, id, 0, () -> edit(player, id, catalogPage)));
+        if (canEditContents(player)) {
+            view.put(31, MenuView.icon(Material.WRITABLE_BOOK, "&eEdit kit contents"), click ->
+                    editContents(player, kit, () -> edit(player, id, catalogPage)));
+        }
         view.put(49, MenuView.icon(Material.COMPASS, "&eBack to management"), click -> catalog(player, catalogPage));
         view.footer(settings.footer());
         view.show(player);
+    }
+
+    private void editContents(Player player, KitSummary kit, Runnable back) {
+        if (!canEditContents(player)) {
+            return;
+        }
+        var provider = providers.provider(kit.provider());
+        if (provider.isEmpty()) {
+            player.sendMessage("The kit provider is unavailable.");
+            return;
+        }
+        if (provider.get() instanceof EssentialsKitProvider essentials) {
+            try {
+                var editor = essentials.editor(kit);
+                new EssentialsEditorMenu(plugin, player, editor, kit.name(), back).show(0);
+            } catch (Exception | LinkageError exception) {
+                plugin.getLogger().log(Level.WARNING, "Could not open the editor for " + kit.id(), exception);
+                player.sendMessage(exception instanceof IOException ? exception.getMessage()
+                        : "The kit editor could not be opened. Check the server log.");
+            }
+        } else if (kit.provider().equals("cmi")) {
+            if (!player.hasPermission("cmi.command.kiteditor")) {
+                player.sendMessage("You need cmi.command.kiteditor to open the CMI kit editor.");
+                return;
+            }
+            player.performCommand("cmi:cmi kiteditor");
+        }
     }
 
     private void changeIcon(Player player, KitSummary kit, int page, ClickType click) {
@@ -120,5 +153,9 @@ public final class AdminMenus {
 
     private static boolean canManage(Player player) {
         return player.hasPermission("kitpreview.admin");
+    }
+
+    static boolean canEditContents(Player player) {
+        return canManage(player) && player.hasPermission("kitpreview.edit.contents");
     }
 }

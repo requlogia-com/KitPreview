@@ -18,3 +18,6 @@ permissions:
   kitpreview.admin:
     description: Manage kit previews in game and reload KitPreview settings.
     default: op
+  kitpreview.edit.contents:
+    description: Edit kit items from the management menu. Also requires kitpreview.admin.
+    default: op
