@@ -1,0 +1,5 @@
+name: KitPreview
+version: ${project.version}
+main: com.requlogia.kitpreview.KitPreviewPlugin
+api-version: '1.21.11'
+description: Browse and customize previews of kits from supported Minecraft plugins.
