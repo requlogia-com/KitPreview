@@ -1,0 +1,9 @@
+# Per-kit overrides are keyed by provider ID and the original kit name shown in the catalog.
+# Example:
+# essentials:
+#   starter:
+#     name: '&aStarter'
+#     title: '&8Preview &7| &f{kit}'
+#     icon-material: IRON_SWORD
+#     layout: INVENTORY
+#     hidden: false

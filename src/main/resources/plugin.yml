@@ -15,3 +15,6 @@ permissions:
   kitpreview.view.all:
     description: Preview every enabled kit regardless of the provider's kit permission.
     default: op
+  kitpreview.admin:
+    description: Manage kit previews in game and reload KitPreview settings.
+    default: op

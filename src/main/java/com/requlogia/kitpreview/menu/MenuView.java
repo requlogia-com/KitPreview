@@ -84,7 +84,10 @@ final class MenuView {
     }
 
     static ItemStack icon(Material material, String title, String... lore) {
-        var item = new ItemStack(material);
+        return label(new ItemStack(material), title, lore);
+    }
+
+    static ItemStack label(ItemStack item, String title, String... lore) {
         item.editMeta(meta -> {
             meta.displayName(text(title));
             meta.lore(Arrays.stream(lore).map(MenuView::text).toList());

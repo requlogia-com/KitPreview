@@ -13,14 +13,16 @@ import java.util.logging.Level;
 public final class PreviewMenus {
     private final JavaPlugin plugin;
     private final KitProviders providers;
+    private final PreviewStyles styles;
 
-    public PreviewMenus(JavaPlugin plugin, KitProviders providers) {
+    public PreviewMenus(JavaPlugin plugin, KitProviders providers, PreviewStyles styles) {
         this.plugin = plugin;
         this.providers = providers;
+        this.styles = styles;
     }
 
     public List<KitSummary> visibleKits(Player player) {
-        return providers.kits().stream().filter(kit -> kit.canView(player)).toList();
+        return providers.kits().stream().filter(kit -> kit.canView(player) && !styles.get(kit).hidden()).toList();
     }
 
     public void catalog(Player player, int requestedPage) {
@@ -36,7 +38,8 @@ public final class PreviewMenus {
         int start = page * slots.size();
         for (int index = start; index < Math.min(start + slots.size(), kits.size()); index++) {
             var kit = kits.get(index);
-            view.put(slots.get(index - start), MenuView.icon(settings.catalogIcon(), "&f" + kit.displayName(),
+            var style = styles.get(kit);
+            view.put(slots.get(index - start), MenuView.label(style.icon(settings), "&f" + style.displayName(kit),
                     "&7" + kit.id(), "&eClick to preview"), click -> preview(player, kit.id(), 0, page));
         }
         if (kits.isEmpty()) {
@@ -48,10 +51,19 @@ public final class PreviewMenus {
     }
 
     public void preview(Player player, String id, int requestedPage, int catalogPage) {
-        if (!player.hasPermission("kitpreview.use")) {
+        showPreview(player, id, requestedPage, false, () -> catalog(player, catalogPage));
+    }
+
+    void adminPreview(Player player, String id, int requestedPage, Runnable back) {
+        showPreview(player, id, requestedPage, true, back);
+    }
+
+    private void showPreview(Player player, String id, int requestedPage, boolean admin, Runnable back) {
+        if (!player.hasPermission(admin ? "kitpreview.admin" : "kitpreview.use")) {
             return;
         }
-        var summary = visibleKits(player).stream().filter(kit -> kit.id().equals(id)).findFirst();
+        var kits = admin ? providers.kits() : visibleKits(player);
+        var summary = kits.stream().filter(kit -> kit.id().equals(id)).findFirst();
         if (summary.isEmpty()) {
             player.sendMessage("This kit is unavailable.");
             return;
@@ -66,11 +78,11 @@ public final class PreviewMenus {
             return;
         }
         var settings = MenuSettings.read(plugin.getConfig());
+        var style = styles.get(kit);
         var slots = contents.items().stream().map(KitContents.Entry::slot).toList();
-        var pages = settings.layout().place(slots, settings.gridSlots());
+        var pages = style.layout(settings).place(slots, settings.gridSlots());
         int page = Math.clamp(requestedPage, 0, pages.size() - 1);
-        var title = settings.previewTitle().replace("{kit}", kit.displayName()).replace("{provider}", kit.provider());
-        var view = new MenuView(plugin, title);
+        var view = new MenuView(plugin, style.title(kit, settings));
         for (var placement : pages.get(page)) {
             view.put(placement.menuSlot(), contents.items().get(placement.item()).item());
         }
@@ -80,8 +92,8 @@ public final class PreviewMenus {
         if (contents.unreadable() > 0) {
             view.put(51, MenuView.icon(Material.PAPER, "&eUnreadable entries: " + contents.unreadable()));
         }
-        view.put(49, MenuView.icon(Material.COMPASS, "&eBack to kits"), click -> catalog(player, catalogPage));
-        controls(view, page, pages.size(), next -> preview(player, kit.id(), next, catalogPage));
+        view.put(49, MenuView.icon(Material.COMPASS, "&eBack"), click -> back.run());
+        controls(view, page, pages.size(), next -> showPreview(player, id, next, admin, back));
         view.footer(settings.footer());
         view.show(player);
     }
