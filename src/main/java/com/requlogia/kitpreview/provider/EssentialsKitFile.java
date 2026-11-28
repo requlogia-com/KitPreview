@@ -6,11 +6,14 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 record EssentialsKitFile(Path path, byte[] original, YamlConfiguration yaml, ConfigurationSection section) {
     static EssentialsKitFile open(Path root, String name) throws IOException, InvalidConfigurationException {
@@ -59,6 +62,35 @@ record EssentialsKitFile(Path path, byte[] original, YamlConfiguration yaml, Con
             throw new IOException("The EssentialsX kit has an invalid item list.");
         }
         return lines.stream().map(String.class::cast).toList();
+    }
+
+    static boolean sameData(Object active, Object disk) {
+        if (Objects.equals(active, disk)) {
+            return true;
+        }
+        if (active instanceof Map<?, ?> activeMap && disk instanceof Map<?, ?> diskMap) {
+            return activeMap.keySet().equals(diskMap.keySet()) && activeMap.entrySet().stream()
+                    .allMatch(entry -> sameData(entry.getValue(), diskMap.get(entry.getKey())));
+        }
+        if (active instanceof List<?> activeList && disk instanceof List<?> diskList) {
+            if (activeList.size() != diskList.size()) {
+                return false;
+            }
+            for (int index = 0; index < activeList.size(); index++) {
+                if (!sameData(activeList.get(index), diskList.get(index))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (active instanceof Number activeNumber && disk instanceof Number diskNumber) {
+            try {
+                return new BigDecimal(activeNumber.toString()).compareTo(new BigDecimal(diskNumber.toString())) == 0;
+            } catch (NumberFormatException exception) {
+                return false;
+            }
+        }
+        return false;
     }
 
     String replaceItems(List<String> expected, List<String> updated) throws IOException {

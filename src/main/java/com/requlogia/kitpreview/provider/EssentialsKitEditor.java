@@ -1,15 +1,18 @@
 package com.requlogia.kitpreview.provider;
 
 import com.earth2me.essentials.Kit;
+import com.earth2me.essentials.libs.configurate.yaml.YamlConfigurationLoader;
 import net.ess3.api.IEssentials;
 import net.ess3.provider.SerializationProvider;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 
 public final class EssentialsKitEditor {
     private final IEssentials essentials;
@@ -84,12 +87,47 @@ public final class EssentialsKitEditor {
         if (!file.path().equals(source)) {
             throw new IOException("The kit has moved to a different file. Open the editor again.");
         }
+        if (Files.exists(root) && Files.isSameFile(root, file.path())) {
+            saveRoot(file);
+        } else {
+            saveSplitFile(file);
+        }
+    }
+
+    private void saveRoot(EssentialsKitFile file) throws Exception {
+        var kits = essentials.getKits();
+        var config = kits.getRootConfig();
+        // Use EssentialsX's write queue for kits.yml so an in-flight /createkit save cannot race a file replacement.
+        synchronized (config) {
+            var loader = YamlConfigurationLoader.builder().path(file.path()).build();
+            var activeRoot = config.getRootNode();
+            var diskRoot = loader.load();
+            if (config.isTransaction() || !EssentialsKitFile.sameData(activeRoot.raw(), diskRoot.raw())) {
+                throw new IOException("EssentialsX kit data is out of sync with kits.yml. Reload EssentialsX if the difference persists.");
+            }
+            String key = file.section().getName();
+            var itemNode = activeRoot.node("kits", key, "items");
+            if (!Objects.equals(itemNode.raw(), original)) {
+                throw new IOException("The kit file has changed. Reload EssentialsX and open the editor again.");
+            }
+            itemNode.set(List.copyOf(draft));
+            config.blockingSave();
+            try {
+                if (!Objects.equals(loader.load().node("kits", key, "items").raw(), draft)) {
+                    throw new IOException("EssentialsX could not save the edited items to kits.yml.");
+                }
+            } catch (Exception exception) {
+                itemNode.set(original);
+                throw exception;
+            }
+            reloadAndVerify();
+        }
+    }
+
+    private void saveSplitFile(EssentialsKitFile file) throws Exception {
         String replacement = file.replaceItems(original, draft);
         try {
-            essentials.getKits().reloadConfig();
-            if (!activeItems().equals(draft)) {
-                throw new IOException("EssentialsX did not load the edited kit. Open the editor again.");
-            }
+            reloadAndVerify();
         } catch (Exception | LinkageError exception) {
             try {
                 file.restore(replacement);
@@ -98,6 +136,13 @@ public final class EssentialsKitEditor {
                 exception.addSuppressed(rollback);
             }
             throw exception;
+        }
+    }
+
+    private void reloadAndVerify() throws Exception {
+        essentials.getKits().reloadConfig();
+        if (!activeItems().equals(draft)) {
+            throw new IOException("EssentialsX did not load the edited kit. Open the editor again.");
         }
     }
 
