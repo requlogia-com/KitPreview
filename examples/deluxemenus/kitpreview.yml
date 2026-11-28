@@ -1,0 +1,17 @@
+menu_title: '&8Kit Previews'
+open_command: kitmenu
+register_command: true
+size: 27
+items:
+  catalog:
+    material: CHEST
+    slot: 11
+    display_name: '&aBrowse kits'
+    left_click_commands:
+      - '[player] kitpreview:kitpreview'
+  starter:
+    material: IRON_SWORD
+    slot: 15
+    display_name: '&aPreview Starter'
+    left_click_commands:
+      - '[player] kitpreview:kitpreview open essentials:starter'
