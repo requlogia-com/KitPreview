@@ -21,6 +21,8 @@ Both providers can run together. Each kit has a qualified ID such as `essentials
 
 `/kitpreview` is the main command, with `/kp` as a shorter alias. Use `/kitpreview:kitpreview` when another plugin registers the same command name. Reload also works from the server console.
 
+`/kp open` suggests short kit names when one kit provider is enabled. With multiple providers, the suggestions include the provider prefix.
+
 `kitpreview.use` defaults to everyone. Players see enabled kits if they have `essentials.kits.<name>`, `cmi.kit.<name>`, or `cmi.kit.<name>.preview` for the corresponding provider. Grant `kitpreview.view.all` to show every enabled, visible kit. This permission defaults to operators, as do `kitpreview.admin` and `kitpreview.edit.contents`. Kit previews never claim kits, run reward commands, or move the displayed items into player inventories.
 
 ## Configure the menus
@@ -91,7 +93,7 @@ gui_menus:
 
 ## Build
 
-With JDK 21 and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.0.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
+With JDK 21 and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.1.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
 
 KitPreview source is available under the [MIT License](LICENSE). The bundled Inventory Framework license is included in the JAR.
 
