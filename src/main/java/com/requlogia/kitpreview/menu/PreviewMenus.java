@@ -7,6 +7,7 @@ import com.requlogia.kitpreview.provider.KitProviders;
 import com.requlogia.kitpreview.provider.KitSummary;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
 import java.util.logging.Level;
@@ -40,8 +41,8 @@ public final class PreviewMenus {
         for (int index = start; index < Math.min(start + slots.size(), kits.size()); index++) {
             var kit = kits.get(index);
             var style = styles.get(kit);
-            view.put(slots.get(index - start), MenuView.label(style.icon(settings), "&f" + style.displayName(kit),
-                    "&7" + kit.id(), plugin.messages().text("preview.click")), click -> preview(player, kit.id(), 0, page));
+            view.put(slots.get(index - start), cardIcon(plugin, kit, style, settings),
+                    click -> preview(player, kit.id(), 0, page));
         }
         if (kits.isEmpty()) {
             view.put(22, MenuView.icon(Material.BARRIER, plugin.messages().text("preview.empty")));
@@ -49,6 +50,14 @@ public final class PreviewMenus {
         controls(view, plugin.messages(), page, count, next -> catalog(player, next));
         view.footer(settings.footer());
         view.show(player);
+    }
+
+    static ItemStack cardIcon(KitPreviewPlugin plugin, KitSummary kit, PreviewStyles.Style style, MenuSettings settings) {
+        var card = style.card().withDefaults(CatalogCard.defaults(plugin.getConfig(), kit));
+        String name = style.displayName(kit);
+        String hint = plugin.messages().text("preview.click");
+        var lore = card.lore().stream().map(line -> card.render(line, kit, name, hint)).toArray(String[]::new);
+        return MenuView.label(style.icon(settings), card.render(card.name(), kit, name, hint), lore);
     }
 
     public void preview(Player player, String id, int requestedPage, int catalogPage) {

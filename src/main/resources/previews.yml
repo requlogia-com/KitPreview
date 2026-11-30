@@ -4,6 +4,11 @@
 #   starter:
 #     name: '&aStarter'
 #     title: '&8Preview &7| &f{kit}'
+#     catalog-name: '&6Starter Pack'
+#     provider-label: 'Adventure kits'
+#     catalog-lore:
+#       - '&7Source: {provider}'
+#       - '{preview_hint}'
 #     icon-material: IRON_SWORD
 #     layout: INVENTORY
 #     hidden: false

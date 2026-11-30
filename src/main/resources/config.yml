@@ -6,6 +6,14 @@ menu:
   catalog-title: ''
   preview-title: ''
   catalog-icon: CHEST
+  catalog-item-name: '&f{kit}'
+  # Supported placeholders are {kit}, {id}, {provider}, {provider_id}, and {preview_hint}.
+  catalog-item-lore:
+    - '&7{provider} &8· &7{id}'
+    - '{preview_hint}'
+  provider-labels:
+    essentials: EssentialsX
+    cmi: CMI
   footer: GRAY_STAINED_GLASS_PANE
   # GRID follows grid-slots. INVENTORY shows storage, hotbar, armor and offhand.
   layout: GRID

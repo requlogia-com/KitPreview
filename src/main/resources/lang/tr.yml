@@ -25,6 +25,17 @@ command:
   ambiguous: 'Birden fazla kit eşleşti. Şu kimliklerden birini kullan: {0}'
 
 admin:
+  card: '&8Katalog kartı'
+  card-name: '&eKart adı'
+  card-reset: '&7Varsayılana dönmek için sağ tıkla'
+  card-provider: '&eSağlayıcı etiketi'
+  card-lore: '&eKart lore metni'
+  card-lore-line: '&eLore satırı {0}'
+  card-lore-actions: '&7Düzenlemek için sol, silmek için sağ tıkla'
+  card-lore-add: '&eLore satırı ekle'
+  card-lore-clear: '&cTüm lore metnini gizle'
+  card-lore-reset: '&eVarsayılan lore metnini kullan'
+  card-conflict: 'Sen düzenlerken kartın lore metni değişti. Güncel satırları kontrol edip tekrar dene.'
   catalog: '&8Kit yönetimi'
   empty: '&cDesteklenen kit bulunamadı'
   title: '&8Yönetim &7| &f{0}'

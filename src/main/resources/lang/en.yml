@@ -25,6 +25,17 @@ command:
   ambiguous: 'Multiple kits match. Use {0}'
 
 admin:
+  card: '&8Catalog card'
+  card-name: '&eCard name'
+  card-reset: '&7Right-click to use the default'
+  card-provider: '&eProvider label'
+  card-lore: '&eCard lore'
+  card-lore-line: '&eLore line {0}'
+  card-lore-actions: '&7Left-click to edit, right-click to remove'
+  card-lore-add: '&eAdd lore line'
+  card-lore-clear: '&cHide all lore'
+  card-lore-reset: '&eUse default lore'
+  card-conflict: 'Catalog lore changed while you were editing. Check the updated lines and try again.'
   catalog: '&8Manage kits'
   empty: '&cNo supported kits found'
   title: '&8Manage &7| &f{0}'

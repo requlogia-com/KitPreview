@@ -29,11 +29,11 @@ public final class PreviewStyles {
     Style get(KitSummary kit) {
         var section = find(config, kit);
         if (section == null) {
-            return new Style(false, null, null, null, null, null);
+            return new Style(false, null, null, null, null, null, CatalogCard.overrides(null));
         }
         return new Style(section.getBoolean("hidden"), PreviewLayout.parse(section.getString("layout"), null),
                 section.getString("title"), section.getString("name"), section.getString("icon-material"),
-                section.getString("icon-data"));
+                section.getString("icon-data"), CatalogCard.overrides(section));
     }
 
     void update(KitSummary kit, Consumer<ConfigurationSection> edit) throws IOException, InvalidConfigurationException {
@@ -78,7 +78,8 @@ public final class PreviewStyles {
         return yaml;
     }
 
-    record Style(boolean hidden, PreviewLayout layout, String title, String name, String iconMaterial, String iconData) {
+    record Style(boolean hidden, PreviewLayout layout, String title, String name, String iconMaterial, String iconData,
+                 CatalogCard card) {
         String displayName(KitSummary kit) {
             return name == null ? kit.displayName() : name;
         }

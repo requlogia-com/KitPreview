@@ -1,11 +1,6 @@
 package com.requlogia.kitpreview.menu;
 
 import com.requlogia.kitpreview.KitPreviewPlugin;
-import com.github.stefvanschie.inventoryframework.adventuresupport.ComponentHolder;
-import com.github.stefvanschie.inventoryframework.gui.GuiItem;
-import com.github.stefvanschie.inventoryframework.gui.type.AnvilGui;
-import com.github.stefvanschie.inventoryframework.pane.StaticPane;
-import com.github.stefvanschie.inventoryframework.pane.util.Slot;
 import com.requlogia.kitpreview.provider.EssentialsKitEditor;
 import com.requlogia.kitpreview.provider.EssentialsKitEditor.EditableItem;
 import net.kyori.adventure.text.Component;
@@ -248,35 +243,7 @@ final class EssentialsEditorMenu {
     }
 
     private void textInput(String title, Consumer<String> apply, Runnable cancel) {
-        if (!AdminMenus.canEditContents(player)) {
-            return;
-        }
-        var gui = new AnvilGui(ComponentHolder.of(MenuView.text(title)), plugin);
-        gui.setCost((short) 0);
-        gui.setOnGlobalClick(event -> event.setCancelled(true));
-        gui.setOnOutsideClick(event -> event.setCancelled(true));
-        gui.setOnGlobalDrag(event -> event.setCancelled(true));
-        var input = new StaticPane(1, 1);
-        input.addItem(new GuiItem(new ItemStack(Material.PAPER), plugin), Slot.fromIndex(0));
-        gui.getFirstItemComponent().addPane(Slot.fromIndex(0), input);
-        var result = new StaticPane(1, 1);
-        result.addItem(new GuiItem(MenuView.icon(Material.LIME_DYE, plugin.messages().text("editor.apply")), event -> {
-            if (event.getClick() == ClickType.LEFT && event.getCursor().getType().isAir()) {
-                String value = gui.getRenameText();
-                if (value != null && !value.isBlank()) {
-                    editNextTick(event.getView(), () -> apply.accept(value));
-                }
-            }
-        }, plugin), Slot.fromIndex(0));
-        gui.getResultComponent().addPane(Slot.fromIndex(0), result);
-        var backButton = new StaticPane(1, 1);
-        backButton.addItem(new GuiItem(MenuView.icon(Material.COMPASS, plugin.messages().text("navigation.back")), event -> {
-            if (event.getClick() == ClickType.LEFT && event.getCursor().getType().isAir()) {
-                editNextTick(event.getView(), cancel);
-            }
-        }, plugin), Slot.fromIndex(0));
-        gui.getSecondItemComponent().addPane(Slot.fromIndex(0), backButton);
-        gui.show(player);
+        AnvilTextInput.show(plugin, player, title, "", () -> AdminMenus.canEditContents(player), apply, cancel);
     }
 
     private void updateItem(EditableItem entry, int page, Consumer<ItemStack> change) {
