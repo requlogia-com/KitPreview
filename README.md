@@ -17,7 +17,7 @@ Both providers can run together. Each kit has a qualified ID such as `essentials
 | `/kp` | Open the kit catalog | `kitpreview.use` |
 | `/kp open <kit>` | Open a preview. Use `provider:name` when the name matches multiple kits. | `kitpreview.use` |
 | `/kp admin` | Open the management catalog, including hidden and disabled kits | `kitpreview.admin` |
-| `/kp reload` | Reload `config.yml` and `previews.yml` | `kitpreview.admin` |
+| `/kp reload` | Reload the configuration, preview overrides and selected language file | `kitpreview.admin` |
 
 `/kitpreview` is the main command, with `/kp` as a shorter alias. Use `/kitpreview:kitpreview` when another plugin registers the same command name. Reload also works from the server console.
 
@@ -52,8 +52,14 @@ In `/kp admin`, select a kit to switch its layout, toggle visibility, or copy th
 
 In `/kp admin`, select a kit and choose **Edit kit contents**. This also requires `kitpreview.edit.contents`.
 
-- **EssentialsX** supports `kits.yml` and separate files in `kits/`. Hold an item stack and use the hopper to add it, left-click an existing item to replace it, or right-click it to remove it. Use the emerald to save the draft. Closing or going back discards draft changes. Saving preserves the kit's cooldown, command and money entries, and any slot on a replaced item. Changes are refused if the kit is defined in multiple files or if its item list has changed since the editor opened.
+- **EssentialsX** supports `kits.yml` and separate files in `kits/`. Left-click a kit item to pick it up. Drag it to an empty slot or click an occupied slot to swap the items. Pick up an item from your inventory and drop it into a kit slot to copy it. Left-click copies the full stack, and right-click copies one item. Dropping onto an occupied kit slot replaces it. Select the `INVENTORY` preview layout to show the saved kit positions to players.
+- Right-click a kit item with an empty cursor to open its settings. Change its name or add a lore line in the anvil and apply it with the green button. Use `&` color codes in either field. Right-click the name or lore control to clear that field. The barrier removes the item from the draft.
+- Use the emerald to save the EssentialsX draft. Closing the editor or returning to the kit menu discards unsaved edits. Saving preserves the cooldown and command and money entries. Changes are refused if the kit is defined in multiple files or its item list changed since the editor opened.
 - **CMI** opens the native kit editor under the player's account. It also requires `cmi.command.kiteditor`. Select the kit in CMI to edit its items, armor, or other CMI settings. See [CMI kit editor documentation](https://www.zrips.net/cmi/kits/).
+
+## Language
+
+Set `language: en` or `language: tr` in `plugins/KitPreview/config.yml` and run `/kp reload`. Customize the text in `plugins/KitPreview/lang/en.yml` and `plugins/KitPreview/lang/tr.yml`. Missing keys use the bundled English text. Leave the menu titles blank in `config.yml` to use the language file's titles.
 
 ## DeluxeMenus
 
