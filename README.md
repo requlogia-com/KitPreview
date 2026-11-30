@@ -34,19 +34,28 @@ Both providers can run together. Each kit has a qualified ID such as `essentials
 
 `menu.catalog-slots` and `menu.grid-slots` accept an ordered list of slots from 0 to 44. An empty list uses all 45 slots. The last row holds navigation. Use `AIR` as the footer material to leave empty footer slots unfilled.
 
-`plugins/KitPreview/previews.yml` can override any kit's catalog name, title, icon material, layout, and visibility. Keys use the provider ID and original kit name shown in the catalog.
+`plugins/KitPreview/previews.yml` can override a kit's display name, preview window title, catalog card, icon material, layout, and visibility. Keys use the provider ID and original kit name.
 
 ```yaml
 essentials:
   starter:
     name: '&aStarter'
     title: '&8Preview &7| &f{kit}'
+    catalog-name: '&6Starter Pack'
+    provider-label: 'Adventure kits'
+    catalog-lore:
+      - '&7From {provider}'
+      - '{preview_hint}'
     icon-material: IRON_SWORD
     layout: INVENTORY
     hidden: false
 ```
 
 In `/kp admin`, select a kit to switch its layout, toggle visibility, or copy the item in your main hand as the catalog icon. Right-click the layout or icon control to restore its default. The preview button opens the configured layout, including for kits hidden from regular players. GUI changes are saved to `previews.yml`.
+
+Open **Catalog card** in the kit's management screen to preview the player-facing card and edit its name, icon, lore, and provider label. In the lore editor, left-click a line to edit it, right-click to remove it, or use **Hide all lore** to clear the description. The default lore comes back when you reset it. Removing the provider line hides it from players while preserving the kit's command ID.
+
+Set `menu.catalog-item-name`, `menu.catalog-item-lore`, and `menu.provider-labels` in `config.yml` to change the defaults for all cards. In `previews.yml`, an empty list (`catalog-lore: []`) hides the lore for that kit. Omitting the key inherits the default. Use `{kit}` for the display name, `{id}` for the qualified kit ID, `{provider}` for the displayed provider label, `{provider_id}` for the original provider ID, and `{preview_hint}` for the translated click hint. Run `/kp reload` after changing either file by hand.
 
 ## Edit kit contents
 
@@ -59,7 +68,7 @@ In `/kp admin`, select a kit and choose **Edit kit contents**. This also require
 
 ## Language
 
-Set `language: en` or `language: tr` in `plugins/KitPreview/config.yml` and run `/kp reload`. Customize the text in `plugins/KitPreview/lang/en.yml` and `plugins/KitPreview/lang/tr.yml`. Missing keys use the bundled English text. Leave the menu titles blank in `config.yml` to use the language file's titles.
+Set `language: en` or `language: tr` in `plugins/KitPreview/config.yml` and run `/kp reload`. Customize the text in `plugins/KitPreview/lang/en.yml` and `plugins/KitPreview/lang/tr.yml`. Missing keys use the bundled translation for the selected language, then English. Leave the menu titles blank in `config.yml` to use the language file's titles.
 
 ## DeluxeMenus
 
