@@ -38,7 +38,7 @@ public final class KitPreviewPlugin extends JavaPlugin {
         var providers = new KitProviders(getServer().getPluginManager(), getLogger());
         menus = new PreviewMenus(this, providers, styles);
         var admin = new AdminMenus(this, providers, styles, menus);
-        var handler = new KitPreviewCommand(this, menus, admin);
+        var handler = new KitPreviewCommand(this, menus, admin, providers);
         var command = getCommand("kitpreview");
         command.setExecutor(handler);
         command.setTabCompleter(handler);

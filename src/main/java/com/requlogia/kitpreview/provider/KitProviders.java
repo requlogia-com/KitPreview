@@ -42,6 +42,10 @@ public final class KitProviders {
         return kits;
     }
 
+    public boolean hasMultipleProviders() {
+        return plugins.isPluginEnabled("Essentials") && plugins.isPluginEnabled("CMI");
+    }
+
     private void addKits(List<KitSummary> kits, String id) {
         provider(id).ifPresent(provider -> {
             try {

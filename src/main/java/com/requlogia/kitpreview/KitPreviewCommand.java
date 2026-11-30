@@ -2,6 +2,7 @@ package com.requlogia.kitpreview;
 
 import com.requlogia.kitpreview.menu.AdminMenus;
 import com.requlogia.kitpreview.menu.PreviewMenus;
+import com.requlogia.kitpreview.provider.KitProviders;
 import com.requlogia.kitpreview.provider.KitSummary;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -18,11 +19,13 @@ final class KitPreviewCommand implements TabExecutor {
     private final KitPreviewPlugin plugin;
     private final PreviewMenus menus;
     private final AdminMenus admin;
+    private final KitProviders providers;
 
-    KitPreviewCommand(KitPreviewPlugin plugin, PreviewMenus menus, AdminMenus admin) {
+    KitPreviewCommand(KitPreviewPlugin plugin, PreviewMenus menus, AdminMenus admin, KitProviders providers) {
         this.plugin = plugin;
         this.menus = menus;
         this.admin = admin;
+        this.providers = providers;
     }
 
     @Override
@@ -113,10 +116,16 @@ final class KitPreviewCommand implements TabExecutor {
             return List.of();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("open")) {
-            String prefix = args[1].toLowerCase(Locale.ROOT);
-            return menus.visibleKits(player).stream().map(KitSummary::id)
-                    .filter(id -> id.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
+            return kitSuggestions(menus.visibleKits(player), args[1], providers.hasMultipleProviders());
         }
         return List.of();
+    }
+
+    static List<String> kitSuggestions(List<KitSummary> kits, String input, boolean multipleProviders) {
+        String prefix = input.toLowerCase(Locale.ROOT);
+        boolean qualified = multipleProviders || prefix.contains(":");
+        return kits.stream()
+                .map(kit -> qualified || kit.name().contains(":") ? kit.id() : kit.name())
+                .filter(suggestion -> suggestion.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
     }
 }
