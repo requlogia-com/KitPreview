@@ -78,7 +78,7 @@ final class EssentialsEditorMenu {
         PreviewMenus.controls(view, plugin.messages(), page, pages.size(), this::show);
         view.footer(MenuSettings.read(plugin).footer());
         view.show(player);
-        if (picked != null) {
+        if (picked != null && view.isOpenFor(player)) {
             var cursor = editorIcon(picked).asOne();
             cursor.editMeta(meta -> meta.getPersistentDataContainer().set(cursorKey, PersistentDataType.BYTE, (byte) 1));
             player.setItemOnCursor(cursor);

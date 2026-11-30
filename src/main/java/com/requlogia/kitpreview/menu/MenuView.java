@@ -38,8 +38,10 @@ final class MenuView {
 
     static void closeAll(Plugin plugin) {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
-            if (Gui.getGui(player.getOpenInventory().getTopInventory()) != null) {
-                EssentialsEditorMenu.clearCursor(plugin, player.getOpenInventory());
+            var view = player.getOpenInventory();
+            var top = view.getTopInventory();
+            if (top.getHolder(false) instanceof Gui || Gui.getGui(top) != null) {
+                EssentialsEditorMenu.clearCursor(plugin, view);
                 player.closeInventory();
             }
         }
@@ -91,6 +93,10 @@ final class MenuView {
 
     void show(Player player) {
         gui.show(player);
+    }
+
+    boolean isOpenFor(Player player) {
+        return player.getOpenInventory().getTopInventory().getHolder(false) == gui;
     }
 
     static ItemStack icon(Material material, String title, String... lore) {
