@@ -7,6 +7,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.event.Listener;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -46,7 +51,7 @@ final class EssentialsEditorMenu {
                 if (entry.inventorySlot() >= 0) {
                     lore.add(MenuView.text("&7Inventory slot: " + entry.inventorySlot()));
                 }
-                lore.add(MenuView.text("&eLeft-click: replace with held stack"));
+                lore.add(MenuView.text("&eLeft-click: edit item"));
                 lore.add(MenuView.text("&eRight-click: remove from draft"));
                 meta.lore(lore);
             });
@@ -73,8 +78,73 @@ final class EssentialsEditorMenu {
             draft.remove(row);
             show(page);
         } else {
-            editWithHeld(item -> draft.replace(row, item), page);
+            itemOptions(row, page);
         }
+    }
+
+    private void itemOptions(int row, int page) {
+        if (!AdminMenus.canEditContents(player)) return;
+        var entry = draft.items().stream().filter(item -> item.row() == row).findFirst().orElse(null);
+        if (entry == null) return;
+        var view = new MenuView(plugin, "&8Edit item");
+        view.put(10, MenuView.icon(Material.HOPPER, "&eSet inventory slot", "&7Current: " + entry.inventorySlot()),
+                click -> input(row, page, "slot"));
+        if (entry.icon() != null) {
+            view.put(12, MenuView.icon(Material.NAME_TAG, "&eSet item name", "&7Type clear to remove"),
+                    click -> input(row, page, "name"));
+            view.put(14, MenuView.icon(Material.WRITABLE_BOOK, "&eSet lore", "&7Separate lines with |", "&7Type clear to remove"),
+                    click -> input(row, page, "lore"));
+        }
+        view.put(16, MenuView.icon(Material.CHEST, "&eReplace with held stack"),
+                click -> editWithHeld(item -> draft.replace(row, item), page));
+        view.put(49, MenuView.icon(Material.COMPASS, "&eBack"), click -> show(page));
+        view.footer(MenuSettings.read(plugin.getConfig()).footer());
+        view.show(player);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void input(int row, int page, String field) {
+        player.closeInventory();
+        player.sendMessage(field.equals("slot") ? "Enter an inventory slot from 0 to 40, or cancel."
+                : "Enter the " + field + " in chat. Use & color codes, | for lore lines, or cancel.");
+        Listener listener = new Listener() {
+            @EventHandler
+            public void chat(AsyncPlayerChatEvent event) {
+                if (!event.getPlayer().getUniqueId().equals(player.getUniqueId())) return;
+                event.setCancelled(true);
+                HandlerList.unregisterAll(this);
+                String input = event.getMessage();
+                plugin.getServer().getScheduler().runTask(plugin, () -> {
+                    if (!player.isOnline() || !AdminMenus.canEditContents(player)) return;
+                    try {
+                        if (!input.equalsIgnoreCase("cancel")) {
+                            if (field.equals("slot")) {
+                                draft.setSlot(row, Integer.parseInt(input));
+                            } else {
+                                var entry = draft.items().stream().filter(item -> item.row() == row).findFirst().orElseThrow();
+                                var item = entry.icon().clone();
+                                item.editMeta(meta -> {
+                                    if (field.equals("name")) {
+                                        meta.displayName(input.equalsIgnoreCase("clear") ? null : MenuView.text(input));
+                                    } else {
+                                        meta.lore(input.equalsIgnoreCase("clear") ? null : java.util.Arrays.stream(input.split("\\|", -1)).map(MenuView::text).toList());
+                                    }
+                                });
+                                draft.setItem(row, item);
+                            }
+                        }
+                    } catch (Exception exception) {
+                        player.sendMessage("Could not update the item. Check the slot and try again.");
+                    }
+                    show(page);
+                });
+            }
+            @EventHandler
+            public void quit(PlayerQuitEvent event) {
+                if (event.getPlayer().getUniqueId().equals(player.getUniqueId())) HandlerList.unregisterAll(this);
+            }
+        };
+        plugin.getServer().getPluginManager().registerEvents(listener, plugin);
     }
 
     private void editWithHeld(ItemEdit edit, int page) {

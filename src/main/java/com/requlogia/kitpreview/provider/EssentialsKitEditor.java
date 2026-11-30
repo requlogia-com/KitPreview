@@ -72,6 +72,21 @@ public final class EssentialsKitEditor {
         draft.remove(row);
     }
 
+    public void setSlot(int row, int slot) {
+        if (slot < 0 || slot > 40) {
+            throw new IllegalArgumentException("slot must be between 0 and 40");
+        }
+        if (items().stream().anyMatch(item -> item.row() != row && item.inventorySlot() == slot)) {
+            throw new IllegalArgumentException("slot is occupied");
+        }
+        var line = EssentialsKitLine.parse(draft.get(row), currency);
+        draft.set(row, "slot:" + slot + " " + line.item());
+    }
+
+    public void setItem(int row, ItemStack item) throws Exception {
+        replace(row, item);
+    }
+
     public boolean changed() {
         return !draft.equals(original);
     }
