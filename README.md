@@ -91,7 +91,7 @@ gui_menus:
 
 ## Build
 
-With JDK 21 and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.0-SNAPSHOT.jar`.
+With JDK 21 and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.0.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
 
 KitPreview source is available under the [MIT License](LICENSE). The bundled Inventory Framework license is included in the JAR.
 
