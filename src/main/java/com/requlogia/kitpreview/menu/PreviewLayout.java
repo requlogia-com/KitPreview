@@ -71,4 +71,11 @@ public enum PreviewLayout {
 
     record Placement(int item, int menuSlot) {
     }
+
+    static int inventorySlot(int menuSlot) {
+        if (menuSlot < 27) {
+            return menuSlot + 9;
+        }
+        return menuSlot < 36 ? menuSlot - 27 : menuSlot;
+    }
 }

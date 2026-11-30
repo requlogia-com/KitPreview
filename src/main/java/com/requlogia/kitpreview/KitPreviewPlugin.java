@@ -1,5 +1,6 @@
 package com.requlogia.kitpreview;
 
+import com.requlogia.kitpreview.config.Messages;
 import com.requlogia.kitpreview.menu.AdminMenus;
 import com.requlogia.kitpreview.menu.PreviewMenus;
 import com.requlogia.kitpreview.menu.PreviewStyles;
@@ -16,6 +17,7 @@ import java.util.logging.Level;
 public final class KitPreviewPlugin extends JavaPlugin {
     private PreviewMenus menus;
     private PreviewStyles styles;
+    private Messages messages;
 
     @Override
     public void onEnable() {
@@ -26,7 +28,7 @@ public final class KitPreviewPlugin extends JavaPlugin {
         }
         styles = new PreviewStyles(stylePath);
         try {
-            validateMainConfig();
+            messages = loadMessages();
             styles.reload();
         } catch (IOException | InvalidConfigurationException exception) {
             getLogger().log(Level.SEVERE, "Could not load KitPreview settings", exception);
@@ -43,14 +45,21 @@ public final class KitPreviewPlugin extends JavaPlugin {
     }
 
     void reloadSettings() throws IOException, InvalidConfigurationException {
-        validateMainConfig();
+        var updatedMessages = loadMessages();
         styles.reload();
         reloadConfig();
+        messages = updatedMessages;
         menus.closeAll();
     }
 
-    private void validateMainConfig() throws IOException, InvalidConfigurationException {
-        new YamlConfiguration().load(new File(getDataFolder(), "config.yml"));
+    private Messages loadMessages() throws IOException, InvalidConfigurationException {
+        var configuration = new YamlConfiguration();
+        configuration.load(new File(getDataFolder(), "config.yml"));
+        return Messages.load(this, configuration.getString("language", "en"));
+    }
+
+    public Messages messages() {
+        return messages;
     }
 
     @Override

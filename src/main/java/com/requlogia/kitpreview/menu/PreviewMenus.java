@@ -1,21 +1,22 @@
 package com.requlogia.kitpreview.menu;
 
+import com.requlogia.kitpreview.KitPreviewPlugin;
+import com.requlogia.kitpreview.config.Messages;
 import com.requlogia.kitpreview.provider.KitContents;
 import com.requlogia.kitpreview.provider.KitProviders;
 import com.requlogia.kitpreview.provider.KitSummary;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 import java.util.logging.Level;
 
 public final class PreviewMenus {
-    private final JavaPlugin plugin;
+    private final KitPreviewPlugin plugin;
     private final KitProviders providers;
     private final PreviewStyles styles;
 
-    public PreviewMenus(JavaPlugin plugin, KitProviders providers, PreviewStyles styles) {
+    public PreviewMenus(KitPreviewPlugin plugin, KitProviders providers, PreviewStyles styles) {
         this.plugin = plugin;
         this.providers = providers;
         this.styles = styles;
@@ -29,7 +30,7 @@ public final class PreviewMenus {
         if (!player.hasPermission("kitpreview.use")) {
             return;
         }
-        var settings = MenuSettings.read(plugin.getConfig());
+        var settings = MenuSettings.read(plugin);
         var view = new MenuView(plugin, settings.catalogTitle());
         var kits = visibleKits(player);
         var slots = settings.catalogSlots();
@@ -40,12 +41,12 @@ public final class PreviewMenus {
             var kit = kits.get(index);
             var style = styles.get(kit);
             view.put(slots.get(index - start), MenuView.label(style.icon(settings), "&f" + style.displayName(kit),
-                    "&7" + kit.id(), "&eClick to preview"), click -> preview(player, kit.id(), 0, page));
+                    "&7" + kit.id(), plugin.messages().text("preview.click")), click -> preview(player, kit.id(), 0, page));
         }
         if (kits.isEmpty()) {
-            view.put(22, MenuView.icon(Material.BARRIER, "&cNo kits available"));
+            view.put(22, MenuView.icon(Material.BARRIER, plugin.messages().text("preview.empty")));
         }
-        controls(view, page, count, next -> catalog(player, next));
+        controls(view, plugin.messages(), page, count, next -> catalog(player, next));
         view.footer(settings.footer());
         view.show(player);
     }
@@ -65,7 +66,7 @@ public final class PreviewMenus {
         var kits = admin ? providers.kits() : visibleKits(player);
         var summary = kits.stream().filter(kit -> kit.id().equals(id)).findFirst();
         if (summary.isEmpty()) {
-            player.sendMessage("This kit is unavailable.");
+            player.sendMessage(plugin.messages().text("preview.unavailable"));
             return;
         }
         var kit = summary.get();
@@ -74,10 +75,10 @@ public final class PreviewMenus {
             contents = providers.provider(kit.provider()).orElseThrow().contents(kit, player);
         } catch (Exception | LinkageError exception) {
             plugin.getLogger().log(Level.WARNING, "Could not read kit " + kit.id(), exception);
-            player.sendMessage("This kit could not be loaded.");
+            player.sendMessage(plugin.messages().text("preview.load-failed"));
             return;
         }
-        var settings = MenuSettings.read(plugin.getConfig());
+        var settings = MenuSettings.read(plugin);
         var style = styles.get(kit);
         var slots = contents.items().stream().map(KitContents.Entry::slot).toList();
         var pages = style.layout(settings).place(slots, settings.gridSlots());
@@ -87,26 +88,26 @@ public final class PreviewMenus {
             view.put(placement.menuSlot(), contents.items().get(placement.item()).item());
         }
         if (contents.items().isEmpty()) {
-            view.put(22, MenuView.icon(Material.BARRIER, "&7No items to display"));
+            view.put(22, MenuView.icon(Material.BARRIER, plugin.messages().text("preview.empty-items")));
         }
         if (contents.unreadable() > 0) {
-            view.put(51, MenuView.icon(Material.PAPER, "&eUnreadable entries: " + contents.unreadable()));
+            view.put(51, MenuView.icon(Material.PAPER, plugin.messages().text("preview.unreadable", contents.unreadable())));
         }
-        view.put(49, MenuView.icon(Material.COMPASS, "&eBack"), click -> back.run());
-        controls(view, page, pages.size(), next -> showPreview(player, id, next, admin, back));
+        view.put(49, MenuView.icon(Material.COMPASS, plugin.messages().text("navigation.back")), click -> back.run());
+        controls(view, plugin.messages(), page, pages.size(), next -> showPreview(player, id, next, admin, back));
         view.footer(settings.footer());
         view.show(player);
     }
 
-    static void controls(MenuView view, int page, int count, java.util.function.IntConsumer show) {
+    static void controls(MenuView view, Messages messages, int page, int count, java.util.function.IntConsumer show) {
         if (page > 0) {
-            view.put(45, MenuView.icon(Material.ARROW, "&ePrevious page"), click -> show.accept(page - 1));
+            view.put(45, MenuView.icon(Material.ARROW, messages.text("navigation.previous")), click -> show.accept(page - 1));
         }
         if (page + 1 < count) {
-            view.put(53, MenuView.icon(Material.ARROW, "&eNext page"), click -> show.accept(page + 1));
+            view.put(53, MenuView.icon(Material.ARROW, messages.text("navigation.next")), click -> show.accept(page + 1));
         }
         if (count > 1) {
-            view.put(47, MenuView.icon(Material.MAP, "&7Page " + (page + 1) + " / " + count));
+            view.put(47, MenuView.icon(Material.MAP, messages.text("navigation.page", page + 1, count)));
         }
     }
 

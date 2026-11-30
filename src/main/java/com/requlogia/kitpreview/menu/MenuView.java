@@ -13,6 +13,8 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
@@ -37,6 +39,7 @@ final class MenuView {
     static void closeAll(Plugin plugin) {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             if (Gui.getGui(player.getOpenInventory().getTopInventory()) != null) {
+                EssentialsEditorMenu.clearCursor(plugin, player.getOpenInventory());
                 player.closeInventory();
             }
         }
@@ -44,6 +47,13 @@ final class MenuView {
 
     void put(int slot, ItemStack item) {
         put(slot, item, null);
+    }
+
+    void editClicks(Consumer<InventoryClickEvent> click, Consumer<InventoryDragEvent> drag,
+                    Consumer<InventoryCloseEvent> close) {
+        gui.setOnGlobalClick(click);
+        gui.setOnGlobalDrag(drag);
+        gui.setOnClose(close);
     }
 
     void put(int slot, ItemStack item, Consumer<ClickType> action) {

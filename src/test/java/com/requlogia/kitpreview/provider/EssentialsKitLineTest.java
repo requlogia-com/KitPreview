@@ -8,6 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EssentialsKitLineTest {
     @Test
+    void movingAnItemKeepsItsNativeDefinitionAndCanRemoveTheSlotPrefix() {
+        var line = EssentialsKitLine.parse("slot:39 iron_helmet 1 name:&aGuard", "$");
+        assertEquals("slot:40 iron_helmet 1 name:&aGuard", line.atSlot(40));
+        assertEquals("iron_helmet 1 name:&aGuard", line.atSlot(-1));
+    }
+    @Test
     void parsesExplicitEquipmentSlotsAndSerializedItems() {
         var line = EssentialsKitLine.parse("slot:39 @encoded", "€");
         assertEquals(39, line.slot());

@@ -28,4 +28,8 @@ record EssentialsKitLine(int slot, String prefix, String item) {
     String replaceItem(String replacement) {
         return prefix + replacement;
     }
+
+    String atSlot(int newSlot) {
+        return newSlot < 0 ? item : "slot:" + newSlot + " " + item;
+    }
 }

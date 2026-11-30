@@ -1,5 +1,6 @@
 package com.requlogia.kitpreview.menu;
 
+import com.requlogia.kitpreview.KitPreviewPlugin;
 import com.requlogia.kitpreview.provider.EssentialsKitProvider;
 import com.requlogia.kitpreview.provider.KitProviders;
 import com.requlogia.kitpreview.provider.KitSummary;
@@ -7,20 +8,18 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
-import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.IOException;
 import java.util.Base64;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
 public final class AdminMenus {
-    private final JavaPlugin plugin;
+    private final KitPreviewPlugin plugin;
     private final KitProviders providers;
     private final PreviewStyles styles;
     private final PreviewMenus previews;
 
-    public AdminMenus(JavaPlugin plugin, KitProviders providers, PreviewStyles styles, PreviewMenus previews) {
+    public AdminMenus(KitPreviewPlugin plugin, KitProviders providers, PreviewStyles styles, PreviewMenus previews) {
         this.plugin = plugin;
         this.providers = providers;
         this.styles = styles;
@@ -31,13 +30,13 @@ public final class AdminMenus {
         if (!canManage(player)) {
             return;
         }
-        var settings = MenuSettings.read(plugin.getConfig());
+        var settings = MenuSettings.read(plugin);
         var kits = providers.kits();
         var slots = settings.catalogSlots();
         int count = Math.max(1, Math.ceilDiv(kits.size(), slots.size()));
         int page = Math.clamp(requestedPage, 0, count - 1);
         int start = page * slots.size();
-        var view = new MenuView(plugin, "&8Manage kits");
+        var view = new MenuView(plugin, plugin.messages().text("admin.catalog"));
         for (int index = start; index < Math.min(start + slots.size(), kits.size()); index++) {
             var kit = kits.get(index);
             var style = styles.get(kit);
@@ -45,9 +44,9 @@ public final class AdminMenus {
                     "&7" + kit.id(), status(kit, style)), click -> edit(player, kit.id(), page));
         }
         if (kits.isEmpty()) {
-            view.put(22, MenuView.icon(Material.BARRIER, "&cNo supported kits found"));
+            view.put(22, MenuView.icon(Material.BARRIER, plugin.messages().text("admin.empty")));
         }
-        PreviewMenus.controls(view, page, count, next -> catalog(player, next));
+        PreviewMenus.controls(view, plugin.messages(), page, count, next -> catalog(player, next));
         view.footer(settings.footer());
         view.show(player);
     }
@@ -58,31 +57,31 @@ public final class AdminMenus {
         }
         var kit = providers.kits().stream().filter(candidate -> candidate.id().equals(id)).findFirst().orElse(null);
         if (kit == null) {
-            player.sendMessage("This kit is unavailable.");
+            player.sendMessage(plugin.messages().text("preview.unavailable"));
             return;
         }
-        var settings = MenuSettings.read(plugin.getConfig());
+        var settings = MenuSettings.read(plugin);
         var style = styles.get(kit);
-        var view = new MenuView(plugin, "&8Manage &7| &f" + style.displayName(kit));
-        view.put(10, MenuView.label(style.icon(settings), "&eCatalog icon", "&7Left-click: copy your held item",
-                "&7Right-click: use the default icon"), click -> changeIcon(player, kit, catalogPage, click));
-        view.put(12, MenuView.icon(Material.ITEM_FRAME, "&eLayout: &f" + style.layout(settings),
-                "&7Left-click: switch layout", "&7Right-click: use the default layout"), click ->
+        var view = new MenuView(plugin, plugin.messages().text("admin.title", style.displayName(kit)));
+        view.put(10, MenuView.label(style.icon(settings), plugin.messages().text("admin.icon"), plugin.messages().text("admin.icon-copy"),
+                plugin.messages().text("admin.icon-reset")), click -> changeIcon(player, kit, catalogPage, click));
+        view.put(12, MenuView.icon(Material.ITEM_FRAME, plugin.messages().text("admin.layout", style.layout(settings)),
+                plugin.messages().text("admin.layout-switch"), plugin.messages().text("admin.layout-reset")), click ->
                 update(player, kit, catalogPage, section -> {
                     var current = PreviewLayout.parse(section.getString("layout"), settings.layout());
                     var next = current == PreviewLayout.GRID ? PreviewLayout.INVENTORY : PreviewLayout.GRID;
                     section.set("layout", click == ClickType.RIGHT ? null : next.name());
                 }));
         view.put(14, MenuView.icon(style.hidden() ? Material.RED_DYE : Material.LIME_DYE,
-                visibility(style), "&7Click to toggle public visibility"), click ->
+                visibility(style), plugin.messages().text("admin.visibility-toggle")), click ->
                 update(player, kit, catalogPage, section -> section.set("hidden", section.getBoolean("hidden") ? null : true)));
-        view.put(16, MenuView.icon(Material.SPYGLASS, "&eOpen preview"), click ->
+        view.put(16, MenuView.icon(Material.SPYGLASS, plugin.messages().text("admin.open-preview")), click ->
                 previews.adminPreview(player, id, 0, () -> edit(player, id, catalogPage)));
         if (canEditContents(player)) {
-            view.put(31, MenuView.icon(Material.WRITABLE_BOOK, "&eEdit kit contents"), click ->
+            view.put(31, MenuView.icon(Material.WRITABLE_BOOK, plugin.messages().text("admin.edit")), click ->
                     editContents(player, kit, () -> edit(player, id, catalogPage)));
         }
-        view.put(49, MenuView.icon(Material.COMPASS, "&eBack to management"), click -> catalog(player, catalogPage));
+        view.put(49, MenuView.icon(Material.COMPASS, plugin.messages().text("admin.back")), click -> catalog(player, catalogPage));
         view.footer(settings.footer());
         view.show(player);
     }
@@ -93,7 +92,7 @@ public final class AdminMenus {
         }
         var provider = providers.provider(kit.provider());
         if (provider.isEmpty()) {
-            player.sendMessage("The kit provider is unavailable.");
+            player.sendMessage(plugin.messages().text("admin.provider-offline"));
             return;
         }
         if (provider.get() instanceof EssentialsKitProvider essentials) {
@@ -102,16 +101,15 @@ public final class AdminMenus {
                 new EssentialsEditorMenu(plugin, player, editor, kit.name(), back).show(0);
             } catch (Exception | LinkageError exception) {
                 plugin.getLogger().log(Level.WARNING, "Could not open the editor for " + kit.id(), exception);
-                player.sendMessage(exception instanceof IOException ? exception.getMessage()
-                        : "The kit editor could not be opened. Check the server log.");
+                player.sendMessage(plugin.messages().text("admin.editor-failed"));
             }
         } else if (kit.provider().equals("cmi")) {
             if (!player.hasPermission("cmi.command.kiteditor")) {
-                player.sendMessage("You need cmi.command.kiteditor to open the CMI kit editor.");
+                player.sendMessage(plugin.messages().text("admin.cmi-permission"));
                 return;
             }
             if (!player.performCommand("cmi:cmi kiteditor")) {
-                player.sendMessage("The CMI kit editor command is unavailable.");
+                player.sendMessage(plugin.messages().text("admin.cmi-unavailable"));
             }
         }
     }
@@ -119,7 +117,7 @@ public final class AdminMenus {
     private void changeIcon(Player player, KitSummary kit, int page, ClickType click) {
         var held = player.getInventory().getItemInMainHand();
         if (click == ClickType.LEFT && held.getType().isAir()) {
-            player.sendMessage("Hold the item you want to use as the catalog icon.");
+            player.sendMessage(plugin.messages().text("admin.icon-required"));
             return;
         }
         update(player, kit, page, section -> {
@@ -138,19 +136,19 @@ public final class AdminMenus {
             edit(player, kit.id(), page);
         } catch (Exception exception) {
             plugin.getLogger().log(Level.WARNING, "Could not save preview " + kit.id(), exception);
-            player.sendMessage("The preview settings could not be saved. Check the server log.");
+            player.sendMessage(plugin.messages().text("admin.save-failed"));
         }
     }
 
-    private static String status(KitSummary kit, PreviewStyles.Style style) {
+    private String status(KitSummary kit, PreviewStyles.Style style) {
         if (!kit.enabled()) {
-            return "&cDisabled in the kit provider";
+            return plugin.messages().text("admin.disabled");
         }
         return visibility(style);
     }
 
-    private static String visibility(PreviewStyles.Style style) {
-        return style.hidden() ? "&cHidden from players" : "&aVisible to permitted players";
+    private String visibility(PreviewStyles.Style style) {
+        return style.hidden() ? plugin.messages().text("admin.hidden") : plugin.messages().text("admin.visible");
     }
 
     private static boolean canManage(Player player) {

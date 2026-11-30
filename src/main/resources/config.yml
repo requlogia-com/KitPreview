@@ -1,6 +1,10 @@
+# en or tr. The text files are in plugins/KitPreview/lang/.
+language: en
+
 menu:
-  catalog-title: '&8Kits'
-  preview-title: '&8Kit &7| &f{kit}'
+  # Leave blank to use the selected language's titles.
+  catalog-title: ''
+  preview-title: ''
   catalog-icon: CHEST
   footer: GRAY_STAINED_GLASS_PANE
   # GRID follows grid-slots. INVENTORY shows storage, hotbar, armor and offhand.

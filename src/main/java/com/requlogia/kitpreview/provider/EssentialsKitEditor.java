@@ -59,10 +59,6 @@ public final class EssentialsKitEditor {
         return result;
     }
 
-    public void add(ItemStack item) throws Exception {
-        draft.add(encode(item));
-    }
-
     public void replace(int row, ItemStack item) throws Exception {
         var line = EssentialsKitLine.parse(draft.get(row), currency);
         draft.set(row, line.replaceItem(encode(item)));
@@ -72,19 +68,24 @@ public final class EssentialsKitEditor {
         draft.remove(row);
     }
 
-    public void setSlot(int row, int slot) {
-        if (slot < 0 || slot > 40) {
-            throw new IllegalArgumentException("slot must be between 0 and 40");
+    public void move(int row, int sourceSlot, int targetSlot, EditableItem target) {
+        if (target != null && target.row() != row) {
+            position(target.row(), sourceSlot);
         }
-        if (items().stream().anyMatch(item -> item.row() != row && item.inventorySlot() == slot)) {
-            throw new IllegalArgumentException("slot is occupied");
-        }
-        var line = EssentialsKitLine.parse(draft.get(row), currency);
-        draft.set(row, "slot:" + slot + " " + line.item());
+        position(row, targetSlot);
     }
 
-    public void setItem(int row, ItemStack item) throws Exception {
-        replace(row, item);
+    public void copyTo(ItemStack item, int slot, EditableItem target) throws Exception {
+        String line = "slot:" + slot + " " + encode(item);
+        if (target == null) {
+            draft.add(line);
+        } else {
+            draft.set(target.row(), line);
+        }
+    }
+
+    public void position(int row, int slot) {
+        draft.set(row, EssentialsKitLine.parse(draft.get(row), currency).atSlot(slot));
     }
 
     public boolean changed() {

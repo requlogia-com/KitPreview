@@ -1,5 +1,6 @@
 package com.requlogia.kitpreview.menu;
 
+import com.requlogia.kitpreview.KitPreviewPlugin;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -10,13 +11,19 @@ record MenuSettings(String catalogTitle, String previewTitle, Material catalogIc
                     List<Integer> catalogSlots, List<Integer> gridSlots, PreviewLayout layout) {
     static final List<Integer> CONTENT_SLOTS = IntStream.range(0, 45).boxed().toList();
 
-    static MenuSettings read(FileConfiguration config) {
-        return new MenuSettings(config.getString("menu.catalog-title", "&8Kits"),
-                config.getString("menu.preview-title", "&8Kit &7| &f{kit}"),
+    static MenuSettings read(KitPreviewPlugin plugin) {
+        var config = plugin.getConfig();
+        return new MenuSettings(title(config, "menu.catalog-title", "&8Kits", plugin.messages().text("preview.catalog-title")),
+                title(config, "menu.preview-title", "&8Kit &7| &f{kit}", plugin.messages().text("preview.title")),
                 material(config.getString("menu.catalog-icon"), Material.CHEST, false),
                 material(config.getString("menu.footer"), Material.GRAY_STAINED_GLASS_PANE, true),
                 slots(config.getIntegerList("menu.catalog-slots")), slots(config.getIntegerList("menu.grid-slots")),
                 PreviewLayout.parse(config.getString("menu.layout"), PreviewLayout.GRID));
+    }
+
+    private static String title(FileConfiguration config, String path, String legacyDefault, String localized) {
+        String value = config.getString(path, "");
+        return value.isBlank() || value.equals(legacyDefault) ? localized : value;
     }
 
     static Material material(String name, Material fallback, boolean allowAir) {

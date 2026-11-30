@@ -32,19 +32,19 @@ final class KitPreviewCommand implements TabExecutor {
             return true;
         }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("Run this command in game.");
+            sender.sendMessage(plugin.messages().text("command.player-only"));
             return true;
         }
         if (args.length == 1 && args[0].equalsIgnoreCase("admin")) {
             if (player.hasPermission("kitpreview.admin")) {
                 showNextTick(player, () -> admin.catalog(player, 0));
             } else {
-                player.sendMessage("You do not have permission to manage kits.");
+                player.sendMessage(plugin.messages().text("command.admin-denied"));
             }
             return true;
         }
         if (!player.hasPermission("kitpreview.use")) {
-            player.sendMessage("You do not have permission to preview kits.");
+            player.sendMessage(plugin.messages().text("command.preview-denied"));
             return true;
         }
         if (args.length == 0) {
@@ -57,7 +57,7 @@ final class KitPreviewCommand implements TabExecutor {
             return true;
         }
         String adminHelp = player.hasPermission("kitpreview.admin") ? " | admin | reload" : "";
-        player.sendMessage("Usage: /" + label + " [open <kit>" + adminHelp + "]");
+        player.sendMessage(plugin.messages().text("command.usage", label, adminHelp));
         return true;
     }
 
@@ -72,15 +72,15 @@ final class KitPreviewCommand implements TabExecutor {
 
     private void reload(CommandSender sender) {
         if (!sender.hasPermission("kitpreview.admin")) {
-            sender.sendMessage("You do not have permission to reload KitPreview.");
+            sender.sendMessage(plugin.messages().text("command.reload-denied"));
             return;
         }
         try {
             plugin.reloadSettings();
-            sender.sendMessage("KitPreview settings reloaded.");
+            sender.sendMessage(plugin.messages().text("command.reloaded"));
         } catch (Exception exception) {
             plugin.getLogger().log(Level.WARNING, "Could not reload KitPreview settings", exception);
-            sender.sendMessage("KitPreview settings could not be reloaded. Check the server log.");
+            sender.sendMessage(plugin.messages().text("command.reload-failed"));
         }
     }
 
@@ -91,9 +91,9 @@ final class KitPreviewCommand implements TabExecutor {
         var matches = menus.visibleKits(player).stream().filter(kit -> kit.id().equalsIgnoreCase(key)
                 || (!key.contains(":") && kit.name().equalsIgnoreCase(key))).toList();
         if (matches.isEmpty()) {
-            player.sendMessage("This kit is unavailable.");
+            player.sendMessage(plugin.messages().text("preview.unavailable"));
         } else if (matches.size() > 1) {
-            player.sendMessage("Multiple kits match. Use " + String.join(", ", matches.stream().map(KitSummary::id).toList()));
+            player.sendMessage(plugin.messages().text("command.ambiguous", String.join(", ", matches.stream().map(KitSummary::id).toList())));
         } else {
             menus.preview(player, matches.getFirst().id(), 0, 0);
         }
