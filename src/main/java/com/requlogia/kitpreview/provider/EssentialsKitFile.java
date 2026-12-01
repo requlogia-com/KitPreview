@@ -14,8 +14,30 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-record EssentialsKitFile(Path path, byte[] original, YamlConfiguration yaml, ConfigurationSection section) {
+final class EssentialsKitFile {
+    private final Path path;
+    private final byte[] original;
+    private final YamlConfiguration yaml;
+    private final ConfigurationSection section;
+
+    private EssentialsKitFile(Path path, byte[] original, YamlConfiguration yaml, ConfigurationSection section) {
+        this.path = path;
+        this.original = original;
+        this.yaml = yaml;
+        this.section = section;
+    }
+
+    Path path() {
+        return path;
+    }
+
+    ConfigurationSection section() {
+        return section;
+    }
+
     static EssentialsKitFile open(Path root, String name) throws IOException, InvalidConfigurationException {
         List<Path> files = new ArrayList<>();
         if (Files.isRegularFile(root)) {
@@ -23,8 +45,9 @@ record EssentialsKitFile(Path path, byte[] original, YamlConfiguration yaml, Con
         }
         Path directory = root.resolveSibling("kits");
         if (Files.isDirectory(directory)) {
-            try (var entries = Files.list(directory)) {
-                entries.filter(Files::isRegularFile).filter(file -> file.getFileName().toString().endsWith(".yml"))
+            try (Stream<Path> entries = Files.list(directory)) {
+                entries.filter(Files::isRegularFile)
+                        .filter(file -> file.getFileName().toString().endsWith(".yml"))
                         .forEach(files::add);
             }
         }
@@ -33,15 +56,15 @@ record EssentialsKitFile(Path path, byte[] original, YamlConfiguration yaml, Con
         for (Path file : files) {
             Path source = file.toRealPath();
             byte[] bytes = Files.readAllBytes(source);
-            var yaml = new YamlConfiguration();
+            YamlConfiguration yaml = new YamlConfiguration();
             yaml.options().pathSeparator('\0');
             yaml.loadFromString(new String(bytes, StandardCharsets.UTF_8));
-            var kits = yaml.getConfigurationSection("kits");
+            ConfigurationSection kits = yaml.getConfigurationSection("kits");
             if (kits == null) {
                 continue;
             }
             for (String key : kits.getKeys(false)) {
-                var section = kits.getConfigurationSection(key);
+                ConfigurationSection section = kits.getConfigurationSection(key);
                 if (key.equalsIgnoreCase(name) && section != null) {
                     if (found != null) {
                         throw new IOException("The kit has multiple EssentialsX definitions. Keep one source file before editing.");
@@ -57,22 +80,26 @@ record EssentialsKitFile(Path path, byte[] original, YamlConfiguration yaml, Con
     }
 
     List<String> items() throws IOException {
-        var lines = section.getList("items");
+        List<?> lines = section.getList("items");
         if (lines == null || lines.stream().anyMatch(line -> !(line instanceof String))) {
             throw new IOException("The EssentialsX kit has an invalid item list.");
         }
-        return lines.stream().map(String.class::cast).toList();
+        return lines.stream().map(String.class::cast).collect(Collectors.toList());
     }
 
     static boolean sameData(Object active, Object disk) {
         if (Objects.equals(active, disk)) {
             return true;
         }
-        if (active instanceof Map<?, ?> activeMap && disk instanceof Map<?, ?> diskMap) {
+        if (active instanceof Map<?, ?> && disk instanceof Map<?, ?>) {
+            Map<?, ?> activeMap = (Map<?, ?>) active;
+            Map<?, ?> diskMap = (Map<?, ?>) disk;
             return activeMap.keySet().equals(diskMap.keySet()) && activeMap.entrySet().stream()
                     .allMatch(entry -> sameData(entry.getValue(), diskMap.get(entry.getKey())));
         }
-        if (active instanceof List<?> activeList && disk instanceof List<?> diskList) {
+        if (active instanceof List<?> && disk instanceof List<?>) {
+            List<?> activeList = (List<?>) active;
+            List<?> diskList = (List<?>) disk;
             if (activeList.size() != diskList.size()) {
                 return false;
             }
@@ -83,9 +110,9 @@ record EssentialsKitFile(Path path, byte[] original, YamlConfiguration yaml, Con
             }
             return true;
         }
-        if (active instanceof Number activeNumber && disk instanceof Number diskNumber) {
+        if (active instanceof Number && disk instanceof Number) {
             try {
-                return new BigDecimal(activeNumber.toString()).compareTo(new BigDecimal(diskNumber.toString())) == 0;
+                return new BigDecimal(active.toString()).compareTo(new BigDecimal(disk.toString())) == 0;
             } catch (NumberFormatException exception) {
                 return false;
             }

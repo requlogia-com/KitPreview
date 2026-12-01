@@ -1,16 +1,19 @@
 package com.requlogia.kitpreview.provider;
 
 import com.earth2me.essentials.Kit;
+import com.earth2me.essentials.Kits;
+import com.earth2me.essentials.config.EssentialsConfiguration;
+import com.earth2me.essentials.libs.configurate.CommentedConfigurationNode;
 import com.earth2me.essentials.libs.configurate.yaml.YamlConfigurationLoader;
+import com.requlogia.kitpreview.menu.Materials;
 import net.ess3.api.IEssentials;
-import net.ess3.provider.SerializationProvider;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -32,7 +35,7 @@ public final class EssentialsKitEditor {
         this.currency = essentials.getSettings().getCurrencySymbol();
         root = essentials.getKits().getFile().toPath();
         original = activeItems();
-        var file = EssentialsKitFile.open(root, name);
+        EssentialsKitFile file = EssentialsKitFile.open(root, name);
         if (!file.items().equals(original)) {
             throw new IOException("The kit file differs from the active kit. Reload EssentialsX before editing.");
         }
@@ -47,22 +50,22 @@ public final class EssentialsKitEditor {
         this.currency = currency;
         this.root = null;
         this.source = null;
-        this.original = List.copyOf(items);
+        this.original = Collections.unmodifiableList(new ArrayList<>(items));
         this.draft = new ArrayList<>(items);
     }
 
     public List<EditableItem> items() {
         List<EditableItem> result = new ArrayList<>();
         for (int index = 0; index < draft.size(); index++) {
-            var line = EssentialsKitLine.parse(draft.get(index), currency);
+            EssentialsKitLine line = EssentialsKitLine.parse(draft.get(index), currency);
             if (line.isItem()) {
                 ItemStack item = null;
                 try {
                     ItemStack decoded = provider.decode(line.item());
-                    if (!decoded.getType().isAir()) {
+                    if (!Materials.isAir(decoded)) {
                         item = decoded;
                     }
-                } catch (Exception ignored) {
+                } catch (Exception | LinkageError ignored) {
                     // Leave malformed definitions in the draft as explicit editable entries.
                 }
                 result.add(new EditableItem(index, line.slot(), item));
@@ -72,7 +75,7 @@ public final class EssentialsKitEditor {
     }
 
     public void replace(int row, ItemStack item) throws Exception {
-        var line = EssentialsKitLine.parse(draft.get(row), currency);
+        EssentialsKitLine line = EssentialsKitLine.parse(draft.get(row), currency);
         draft.set(row, line.replaceItem(encode(item)));
     }
 
@@ -98,7 +101,7 @@ public final class EssentialsKitEditor {
     }
 
     public void position(int row, int slot) {
-        var current = EssentialsKitLine.parse(draft.get(row), currency);
+        EssentialsKitLine current = EssentialsKitLine.parse(draft.get(row), currency);
         if (current.slot() != slot) {
             slotsChanged = true;
         }
@@ -114,7 +117,7 @@ public final class EssentialsKitEditor {
     }
 
     List<String> draftLines() {
-        return List.copyOf(draft);
+        return Collections.unmodifiableList(new ArrayList<>(draft));
     }
 
     public void save() throws Exception {
@@ -124,7 +127,7 @@ public final class EssentialsKitEditor {
         if (!activeItems().equals(original)) {
             throw new IOException("The active kit changed. Open the editor again.");
         }
-        var file = EssentialsKitFile.open(root, name);
+        EssentialsKitFile file = EssentialsKitFile.open(root, name);
         if (!file.path().equals(source)) {
             throw new IOException("The kit has moved to a different file. Open the editor again.");
         }
@@ -136,22 +139,22 @@ public final class EssentialsKitEditor {
     }
 
     private void saveRoot(EssentialsKitFile file) throws Exception {
-        var kits = essentials.getKits();
-        var config = kits.getRootConfig();
+        Kits kits = essentials.getKits();
+        EssentialsConfiguration config = kits.getRootConfig();
         // Use EssentialsX's write queue for kits.yml so an in-flight /createkit save cannot race a file replacement.
         synchronized (config) {
-            var loader = YamlConfigurationLoader.builder().path(file.path()).build();
-            var activeRoot = config.getRootNode();
-            var diskRoot = loader.load();
+            YamlConfigurationLoader loader = YamlConfigurationLoader.builder().path(file.path()).build();
+            CommentedConfigurationNode activeRoot = config.getRootNode();
+            CommentedConfigurationNode diskRoot = loader.load();
             if (config.isTransaction() || !EssentialsKitFile.sameData(activeRoot.raw(), diskRoot.raw())) {
                 throw new IOException("EssentialsX kit data is out of sync with kits.yml. Reload EssentialsX if the difference persists.");
             }
             String key = file.section().getName();
-            var itemNode = activeRoot.node("kits", key, "items");
+            CommentedConfigurationNode itemNode = activeRoot.node("kits", key, "items");
             if (!Objects.equals(itemNode.raw(), original)) {
                 throw new IOException("The kit file has changed. Reload EssentialsX and open the editor again.");
             }
-            itemNode.set(List.copyOf(draft));
+            itemNode.set(Collections.unmodifiableList(new ArrayList<>(draft)));
             config.blockingSave();
             try {
                 if (!Objects.equals(loader.load().node("kits", key, "items").raw(), draft)) {
@@ -191,17 +194,34 @@ public final class EssentialsKitEditor {
         if (!essentials.isEnabled()) {
             throw new IOException("EssentialsX is no longer enabled.");
         }
-        return List.copyOf(new Kit(name, essentials).getItems());
+        return Collections.unmodifiableList(new ArrayList<>(new Kit(name, essentials).getItems()));
     }
 
     private String encode(ItemStack item) throws Exception {
-        var serializer = essentials.provider(SerializationProvider.class);
-        if (serializer == null) {
-            throw new IOException("EssentialsX item serialization is unavailable on this server.");
-        }
-        return "@" + Base64.getEncoder().encodeToString(serializer.serializeItem(item.clone()));
+        return EssentialsSerialization.serialize(essentials, item);
     }
 
-    public record EditableItem(int row, int inventorySlot, ItemStack icon) {
+    public static final class EditableItem {
+        private final int row;
+        private final int inventorySlot;
+        private final ItemStack icon;
+
+        public EditableItem(int row, int inventorySlot, ItemStack icon) {
+            this.row = row;
+            this.inventorySlot = inventorySlot;
+            this.icon = icon;
+        }
+
+        public int row() {
+            return row;
+        }
+
+        public int inventorySlot() {
+            return inventorySlot;
+        }
+
+        public ItemStack icon() {
+            return icon;
+        }
     }
 }

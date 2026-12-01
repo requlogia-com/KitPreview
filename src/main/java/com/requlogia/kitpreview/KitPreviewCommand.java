@@ -11,9 +11,11 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.logging.Level;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 final class KitPreviewCommand implements TabExecutor {
@@ -35,10 +37,11 @@ final class KitPreviewCommand implements TabExecutor {
             reload(sender);
             return true;
         }
-        if (!(sender instanceof Player player)) {
+        if (!(sender instanceof Player)) {
             sender.sendMessage(MenuView.colorize(plugin.messages().text("command.player-only")));
             return true;
         }
+        Player player = (Player) sender;
         if (args.length == 1 && args[0].equalsIgnoreCase("admin")) {
             if (player.hasPermission("kitpreview.admin")) {
                 showNextTick(player, () -> admin.catalog(player, 0));
@@ -92,15 +95,16 @@ final class KitPreviewCommand implements TabExecutor {
         if (!player.hasPermission("kitpreview.use")) {
             return;
         }
-        var matches = menus.visibleKits(player).stream().filter(kit -> kit.id().equalsIgnoreCase(key)
-                || (!key.contains(":") && kit.name().equalsIgnoreCase(key))).toList();
+        List<KitSummary> matches = menus.visibleKits(player).stream()
+                .filter(kit -> kit.id().equalsIgnoreCase(key) || (!key.contains(":") && kit.name().equalsIgnoreCase(key)))
+                .collect(Collectors.toList());
         if (matches.isEmpty()) {
             player.sendMessage(MenuView.colorize(plugin.messages().text("preview.unavailable")));
         } else if (matches.size() > 1) {
-            player.sendMessage(MenuView.colorize(plugin.messages().text("command.ambiguous",
-                    String.join(", ", matches.stream().map(KitSummary::id).toList()))));
+            String ids = matches.stream().map(KitSummary::id).collect(Collectors.joining(", "));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("command.ambiguous", ids)));
         } else {
-            menus.preview(player, matches.getFirst().id(), 0, 0);
+            menus.preview(player, matches.get(0).id(), 0, 0);
         }
     }
 
@@ -112,15 +116,16 @@ final class KitPreviewCommand implements TabExecutor {
                 actions = Stream.concat(Stream.of("open"), actions);
             }
             String prefix = args[0].toLowerCase(Locale.ROOT);
-            return actions.filter(action -> action.startsWith(prefix)).toList();
+            return actions.filter(action -> action.startsWith(prefix)).collect(Collectors.toList());
         }
-        if (!(sender instanceof Player player) || !player.hasPermission("kitpreview.use")) {
-            return List.of();
+        if (!(sender instanceof Player) || !sender.hasPermission("kitpreview.use")) {
+            return Collections.emptyList();
         }
+        Player player = (Player) sender;
         if (args.length == 2 && args[0].equalsIgnoreCase("open")) {
             return kitSuggestions(menus.visibleKits(player), args[1], providers.hasMultipleProviders());
         }
-        return List.of();
+        return Collections.emptyList();
     }
 
     static List<String> kitSuggestions(List<KitSummary> kits, String input, boolean multipleProviders) {
@@ -128,6 +133,7 @@ final class KitPreviewCommand implements TabExecutor {
         boolean qualified = multipleProviders || prefix.contains(":");
         return kits.stream()
                 .map(kit -> qualified || kit.name().contains(":") ? kit.id() : kit.name())
-                .filter(suggestion -> suggestion.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
+                .filter(suggestion -> suggestion.toLowerCase(Locale.ROOT).startsWith(prefix))
+                .collect(Collectors.toList());
     }
 }

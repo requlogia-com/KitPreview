@@ -5,9 +5,11 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
+import java.util.Arrays;
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -19,25 +21,25 @@ class PreviewStylesTest {
 
     @Test
     void catalogCardCanOverrideOrHideProviderInformationWithoutRenamingTheKit() throws Exception {
-        var kit = new KitSummary("essentials", "starter", "Starter", true, List.of());
-        var styles = new PreviewStyles(directory.resolve("previews.yml"));
-        var defaults = new CatalogCard("&f{kit}", List.of("&7{provider}: {id}"), "EssentialsX");
+        KitSummary kit = new KitSummary("essentials", "starter", "Starter", true, Collections.emptyList());
+        PreviewStyles styles = new PreviewStyles(directory.resolve("previews.yml"));
+        CatalogCard defaults = new CatalogCard("&f{kit}", Collections.singletonList("&7{provider}: {id}"), "EssentialsX");
 
         styles.update(kit, section -> {
             section.set("catalog-name", "&6Starter Pack");
-            section.set("catalog-lore", List.of("&7{provider}"));
+            section.set("catalog-lore", Collections.singletonList("&7{provider}"));
             section.set("provider-label", "Adventure kits");
         });
         styles.reload();
-        var style = styles.get(kit);
-        var card = style.card().withDefaults(defaults);
+        PreviewStyles.Style style = styles.get(kit);
+        CatalogCard card = style.card().withDefaults(defaults);
         assertEquals("&6Starter Pack", card.name());
-        assertEquals("&7Adventure kits", card.render(card.lore().getFirst(), kit, style.displayName(kit), ""));
+        assertEquals("&7Adventure kits", card.render(card.lore().get(0), kit, style.displayName(kit), ""));
         assertEquals("Starter", style.displayName(kit));
 
-        styles.update(kit, section -> section.set("catalog-lore", List.of()));
+        styles.update(kit, section -> section.set("catalog-lore", Collections.emptyList()));
         styles.reload();
-        assertEquals(List.of(), styles.get(kit).card().withDefaults(defaults).lore());
+        assertEquals(Collections.emptyList(), styles.get(kit).card().withDefaults(defaults).lore());
         styles.update(kit, section -> section.set("catalog-lore", null));
         assertEquals(defaults.lore(), styles.get(kit).card().withDefaults(defaults).lore());
     }
@@ -45,12 +47,12 @@ class PreviewStylesTest {
     @Test
     void keepsDottedKitNamesAndDuplicateNamesFromDifferentProvidersSeparate() throws Exception {
         Path file = directory.resolve("previews.yml");
-        var styles = new PreviewStyles(file);
-        var essentials = new KitSummary("essentials", "vip.a", "vip.a", true, List.of());
-        var cmi = new KitSummary("cmi", "vip.a", "vip.a", true, List.of());
+        PreviewStyles styles = new PreviewStyles(file);
+        KitSummary essentials = new KitSummary("essentials", "vip.a", "vip.a", true, Collections.emptyList());
+        KitSummary cmi = new KitSummary("cmi", "vip.a", "vip.a", true, Collections.emptyList());
         styles.update(essentials, section -> section.set("hidden", true));
         styles.update(cmi, section -> section.set("layout", "INVENTORY"));
-        var reloaded = new PreviewStyles(file);
+        PreviewStyles reloaded = new PreviewStyles(file);
         reloaded.reload();
 
         assertTrue(reloaded.get(essentials).hidden());
@@ -61,14 +63,14 @@ class PreviewStylesTest {
     @Test
     void retainsLastValidSnapshotWhenReloadOrSavingFindsBrokenYaml() throws Exception {
         Path file = directory.resolve("previews.yml");
-        var styles = new PreviewStyles(file);
-        var kit = new KitSummary("cmi", "vip", "VIP", true, List.of());
+        PreviewStyles styles = new PreviewStyles(file);
+        KitSummary kit = new KitSummary("cmi", "vip", "VIP", true, Collections.emptyList());
         styles.update(kit, section -> section.set("hidden", true));
-        Files.writeString(file, "cmi: [\n");
+        Files.write(file, "cmi: [\n".getBytes(StandardCharsets.UTF_8));
 
         assertThrows(InvalidConfigurationException.class, styles::reload);
         assertThrows(InvalidConfigurationException.class, () -> styles.update(kit, section -> section.set("hidden", false)));
-        assertEquals("cmi: [\n", Files.readString(file));
+        assertEquals("cmi: [\n", new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
         assertTrue(styles.get(kit).hidden());
     }
 }

@@ -2,7 +2,7 @@ package com.requlogia.kitpreview.provider;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EssentialsKitEditorTest {
     @Test
     void movingAndSwappingItemsTracksSlotChangesAndPreservesCommands() {
-        var editor = new EssentialsKitEditor("$", List.of(
+        EssentialsKitEditor editor = new EssentialsKitEditor("$", Arrays.asList(
                 "/say hello",
                 "diamond_sword 1",
                 "slot:10 apple 5",
@@ -22,9 +22,9 @@ class EssentialsKitEditorTest {
         assertTrue(editor.slotsChanged());
         assertTrue(editor.changed());
 
-        var target = new EssentialsKitEditor.EditableItem(2, 10, null);
+        EssentialsKitEditor.EditableItem target = new EssentialsKitEditor.EditableItem(2, 10, null);
         editor.move(1, 0, 10, target);
-        assertEquals(List.of(
+        assertEquals(Arrays.asList(
                 "/say hello",
                 "slot:10 diamond_sword 1",
                 "slot:0 apple 5",
@@ -34,7 +34,7 @@ class EssentialsKitEditorTest {
 
     @Test
     void keepingSameSlotOrRemovingAnItemDoesNotMarkSlotsChanged() {
-        var editor = new EssentialsKitEditor("$", List.of(
+        EssentialsKitEditor editor = new EssentialsKitEditor("$", Arrays.asList(
                 "slot:0 diamond_sword 1",
                 "slot:10 apple 5"
         ));

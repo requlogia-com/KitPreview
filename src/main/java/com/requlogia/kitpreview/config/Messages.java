@@ -27,11 +27,11 @@ public final class Messages {
             }
         }
         String locale = "tr".equalsIgnoreCase(language) ? "tr" : "en";
-        var selected = new YamlConfiguration();
+        YamlConfiguration selected = new YamlConfiguration();
         selected.load(plugin.getDataFolder().toPath().resolve("lang/" + locale + ".yml").toFile());
-        var fallback = bundled(plugin, "en");
+        YamlConfiguration fallback = bundled(plugin, "en");
         if (locale.equals("tr")) {
-            var localized = bundled(plugin, locale);
+            YamlConfiguration localized = bundled(plugin, locale);
             localized.setDefaults(fallback);
             fallback = localized;
         }
@@ -40,16 +40,17 @@ public final class Messages {
 
     private static YamlConfiguration bundled(JavaPlugin plugin, String locale)
             throws IOException, InvalidConfigurationException {
-        var config = new YamlConfiguration();
-        try (var reader = new InputStreamReader(Objects.requireNonNull(plugin.getResource("lang/" + locale + ".yml")),
-                StandardCharsets.UTF_8)) {
+        YamlConfiguration config = new YamlConfiguration();
+        try (InputStreamReader reader = new InputStreamReader(
+                Objects.requireNonNull(plugin.getResource("lang/" + locale + ".yml")), StandardCharsets.UTF_8)) {
             config.load(reader);
         }
         return config;
     }
 
     public String text(String key, Object... values) {
-        String message = selected.getString(key, Objects.requireNonNullElse(fallback.getString(key), key));
+        String defaultText = fallback.getString(key);
+        String message = selected.getString(key, defaultText != null ? defaultText : key);
         for (int index = 0; index < values.length; index++) {
             message = message.replace("{" + index + "}", String.valueOf(values[index]));
         }

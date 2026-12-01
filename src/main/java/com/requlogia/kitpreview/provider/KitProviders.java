@@ -26,11 +26,14 @@ public final class KitProviders {
     }
 
     public Optional<KitProvider> provider(String id) {
-        return switch (id) {
-            case "essentials" -> enabled("Essentials", plugin -> new EssentialsKitProvider((IEssentials) plugin));
-            case "cmi" -> enabled("CMI", plugin -> new CmiKitProvider((CMI) plugin));
-            default -> Optional.empty();
-        };
+        switch (id) {
+            case "essentials":
+                return enabled("Essentials", plugin -> new EssentialsKitProvider((IEssentials) plugin));
+            case "cmi":
+                return enabled("CMI", plugin -> new CmiKitProvider((CMI) plugin));
+            default:
+                return Optional.empty();
+        }
     }
 
     public List<KitSummary> kits() {

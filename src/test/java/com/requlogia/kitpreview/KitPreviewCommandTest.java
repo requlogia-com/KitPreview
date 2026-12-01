@@ -3,29 +3,32 @@ package com.requlogia.kitpreview;
 import com.requlogia.kitpreview.provider.KitSummary;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
+import java.util.Arrays;
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class KitPreviewCommandTest {
-    private final KitSummary essentials = new KitSummary("essentials", "yemek", "Yemek", true, List.of());
-    private final KitSummary cmi = new KitSummary("cmi", "yemek", "Yemek", true, List.of());
+    private final KitSummary essentials = new KitSummary("essentials", "yemek", "Yemek", true, Collections.emptyList());
+    private final KitSummary cmi = new KitSummary("cmi", "yemek", "Yemek", true, Collections.emptyList());
 
     @Test
     void singleProviderSuggestsTheKitNameByPrefix() {
-        assertEquals(List.of("yemek"), KitPreviewCommand.kitSuggestions(List.of(essentials), "YE", false));
+        assertEquals(Collections.singletonList("yemek"),
+                KitPreviewCommand.kitSuggestions(Collections.singletonList(essentials), "YE", false));
     }
 
     @Test
     void multipleProvidersKeepQualifiedIdsEvenIfOnlyOneKitIsVisible() {
-        assertEquals(List.of("essentials:yemek", "cmi:yemek"),
-                KitPreviewCommand.kitSuggestions(List.of(essentials, cmi), "", true));
-        assertEquals(List.of("essentials:yemek"), KitPreviewCommand.kitSuggestions(List.of(essentials), "", true));
+        assertEquals(Arrays.asList("essentials:yemek", "cmi:yemek"),
+                KitPreviewCommand.kitSuggestions(Arrays.asList(essentials, cmi), "", true));
+        assertEquals(Collections.singletonList("essentials:yemek"),
+                KitPreviewCommand.kitSuggestions(Collections.singletonList(essentials), "", true));
     }
 
     @Test
     void explicitlyTypedProviderPrefixStillCompletesWithOneProvider() {
-        assertEquals(List.of("essentials:yemek"),
-                KitPreviewCommand.kitSuggestions(List.of(essentials), "Essentials:ye", false));
+        assertEquals(Collections.singletonList("essentials:yemek"),
+                KitPreviewCommand.kitSuggestions(Collections.singletonList(essentials), "Essentials:ye", false));
     }
 }

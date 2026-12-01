@@ -14,7 +14,7 @@ public final class AtomicFiles {
     public static void replace(Path file, byte[] expected, String text) throws IOException {
         Path temporary = Files.createTempFile(file.getParent(), ".kitpreview-", ".tmp");
         try {
-            Files.writeString(temporary, text, StandardCharsets.UTF_8);
+            Files.write(temporary, text.getBytes(StandardCharsets.UTF_8));
             byte[] current = Files.exists(file) ? Files.readAllBytes(file) : null;
             if (!Arrays.equals(expected, current)) {
                 throw new IOException(file.getFileName() + " changed during the edit. Open the editor again.");

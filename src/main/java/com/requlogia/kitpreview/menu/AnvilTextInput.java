@@ -5,6 +5,7 @@ import com.requlogia.kitpreview.PlatformScheduler;
 import org.bukkit.Material;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -12,12 +13,13 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.EventExecutor;
+import org.bukkit.plugin.PluginManager;
 
 import java.lang.reflect.Method;
 import java.util.Map;
@@ -29,13 +31,33 @@ import java.util.function.Consumer;
 public final class AnvilTextInput {
     private static final Map<Inventory, AnvilSession> ANVIL_SESSIONS = new ConcurrentHashMap<>();
     private static final Map<UUID, ChatSession> CHAT_SESSIONS = new ConcurrentHashMap<>();
-    private static final AnvilBridge ANVIL_BRIDGE = AnvilBridge.create();
+    private static volatile AnvilBridge anvilBridge;
 
     private AnvilTextInput() {
     }
 
-    public static Listener listener(KitPreviewPlugin plugin) {
-        return new InputListener(plugin);
+    public static void register(KitPreviewPlugin plugin) {
+        InputListener listener = new InputListener(plugin);
+        PluginManager manager = plugin.getServer().getPluginManager();
+        manager.registerEvents(listener, plugin);
+        AnvilBridge bridge = bridge();
+        if (bridge != null) {
+            bridge.registerPrepareEvent(plugin, manager, listener);
+        }
+    }
+
+    private static AnvilBridge bridge() {
+        AnvilBridge current = anvilBridge;
+        if (current == null && org.bukkit.Bukkit.getServer() != null) {
+            synchronized (AnvilTextInput.class) {
+                current = anvilBridge;
+                if (current == null) {
+                    current = AnvilBridge.create();
+                    anvilBridge = current;
+                }
+            }
+        }
+        return current;
     }
 
     static boolean isSessionInventory(Inventory inventory) {
@@ -47,32 +69,33 @@ public final class AnvilTextInput {
         if (!allowed.getAsBoolean()) {
             return;
         }
-        if (ANVIL_BRIDGE != null && tryOpenAnvil(plugin, player, title, initial, allowed, apply, cancel)) {
+        AnvilBridge bridge = bridge();
+        if (bridge != null && tryOpenAnvil(bridge, plugin, player, title, initial, allowed, apply, cancel)) {
             return;
         }
         openChatPrompt(plugin, player, title, initial, allowed, apply, cancel);
     }
 
-    private static boolean tryOpenAnvil(KitPreviewPlugin plugin, Player player, String title, String initial,
+    private static boolean tryOpenAnvil(AnvilBridge bridge, KitPreviewPlugin plugin, Player player, String title, String initial,
                                         BooleanSupplier allowed, Consumer<String> apply, Runnable cancel) {
         try {
-            InventoryView view = ANVIL_BRIDGE.open(player, MenuView.colorize(title));
+            InventoryView view = bridge.open(player, MenuView.colorize(title));
             Inventory top = InventoryViews.topInventory(view);
             if (top == null) {
                 return false;
             }
             ItemStack paper = new ItemStack(Material.PAPER);
-            if (initial != null && !initial.isBlank()) {
+            if (initial != null && !initial.trim().isEmpty()) {
                 MenuView.editMeta(paper, meta -> meta.setDisplayName(initial));
             }
             ItemStack back = MenuView.icon(Material.COMPASS, plugin.messages().text("navigation.back"));
-            ItemStack applyItem = MenuView.icon(Material.LIME_DYE, plugin.messages().text("editor.apply"));
+            ItemStack applyItem = MenuView.icon(Materials.stack("LIME_DYE"), plugin.messages().text("editor.apply"));
             top.setItem(0, paper);
             top.setItem(1, back);
             top.setItem(2, applyItem);
-            ANVIL_BRIDGE.setRepairCost(view, 0);
+            bridge.setRepairCost(view, 0);
             ANVIL_SESSIONS.put(top, new AnvilSession(view, allowed, apply, cancel, applyItem));
-            ANVIL_BRIDGE.show(player, view);
+            bridge.show(player, view);
             return true;
         } catch (RuntimeException | LinkageError exception) {
             return false;
@@ -84,7 +107,7 @@ public final class AnvilTextInput {
         CHAT_SESSIONS.put(player.getUniqueId(), new ChatSession(allowed, apply, cancel));
         player.closeInventory();
         player.sendMessage(MenuView.colorize(plugin.messages().text("editor.chat-prompt", title)));
-        if (initial != null && !initial.isBlank()) {
+        if (initial != null && !initial.trim().isEmpty()) {
             player.sendMessage(MenuView.colorize(plugin.messages().text("editor.chat-current", initial)));
         }
     }
@@ -99,11 +122,33 @@ public final class AnvilTextInput {
         });
     }
 
-    private record AnvilSession(InventoryView view, BooleanSupplier allowed,
-                                Consumer<String> apply, Runnable cancel, ItemStack applyItem) {
+    private static final class AnvilSession {
+        private final InventoryView view;
+        private final BooleanSupplier allowed;
+        private final Consumer<String> apply;
+        private final Runnable cancel;
+        private final ItemStack applyItem;
+
+        private AnvilSession(InventoryView view, BooleanSupplier allowed, Consumer<String> apply,
+                             Runnable cancel, ItemStack applyItem) {
+            this.view = view;
+            this.allowed = allowed;
+            this.apply = apply;
+            this.cancel = cancel;
+            this.applyItem = applyItem;
+        }
     }
 
-    private record ChatSession(BooleanSupplier allowed, Consumer<String> apply, Runnable cancel) {
+    private static final class ChatSession {
+        private final BooleanSupplier allowed;
+        private final Consumer<String> apply;
+        private final Runnable cancel;
+
+        private ChatSession(BooleanSupplier allowed, Consumer<String> apply, Runnable cancel) {
+            this.allowed = allowed;
+            this.apply = apply;
+            this.cancel = cancel;
+        }
     }
 
     private static final class InputListener implements Listener {
@@ -114,35 +159,27 @@ public final class AnvilTextInput {
         }
 
         @EventHandler(ignoreCancelled = false)
-        public void onPrepareAnvil(PrepareAnvilEvent event) {
-            AnvilSession session = ANVIL_SESSIONS.get(event.getInventory());
-            if (session == null || ANVIL_BRIDGE == null) {
-                return;
-            }
-            event.setResult(session.applyItem().clone());
-            ANVIL_BRIDGE.setRepairCost(session.view(), 0);
-        }
-
-        @EventHandler(ignoreCancelled = false)
         public void onClick(InventoryClickEvent event) {
             AnvilSession session = ANVIL_SESSIONS.get(event.getInventory());
             if (session == null) {
                 return;
             }
             event.setCancelled(true);
-            if (!(event.getWhoClicked() instanceof Player player)
+            if (!(event.getWhoClicked() instanceof Player)
                     || event.getClick() != ClickType.LEFT
-                    || (event.getCursor() != null && !event.getCursor().getType().isAir())) {
+                    || !Materials.isAir(event.getCursor())) {
                 return;
             }
+            Player player = (Player) event.getWhoClicked();
             int slot = event.getRawSlot();
+            AnvilBridge bridge = bridge();
             if (slot == 1) {
-                runNextTick(plugin, player, event.getInventory(), session.allowed(), session.cancel());
-            } else if (slot == 2 && ANVIL_BRIDGE != null) {
-                String value = ANVIL_BRIDGE.renameText(session.view());
-                if (value != null && !value.isBlank()) {
-                    runNextTick(plugin, player, event.getInventory(), session.allowed(),
-                            () -> session.apply().accept(value));
+                runNextTick(plugin, player, event.getInventory(), session.allowed, session.cancel);
+            } else if (slot == 2 && bridge != null) {
+                String value = bridge.renameText(session.view);
+                if (value != null && !value.trim().isEmpty()) {
+                    runNextTick(plugin, player, event.getInventory(), session.allowed,
+                            () -> session.apply.accept(value));
                 }
             }
         }
@@ -159,6 +196,7 @@ public final class AnvilTextInput {
             ANVIL_SESSIONS.remove(event.getInventory());
         }
 
+        @SuppressWarnings("deprecation")
         @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = false)
         public void onChat(AsyncPlayerChatEvent event) {
             ChatSession session = CHAT_SESSIONS.remove(event.getPlayer().getUniqueId());
@@ -169,13 +207,13 @@ public final class AnvilTextInput {
             String message = event.getMessage().trim();
             Player player = event.getPlayer();
             PlatformScheduler.runEntity(plugin, player, () -> {
-                if (!player.isOnline() || !session.allowed().getAsBoolean()) {
+                if (!player.isOnline() || !session.allowed.getAsBoolean()) {
                     return;
                 }
-                if (message.isBlank() || message.equalsIgnoreCase("cancel") || message.equalsIgnoreCase("iptal")) {
-                    session.cancel().run();
+                if (message.isEmpty() || message.equalsIgnoreCase("cancel") || message.equalsIgnoreCase("iptal")) {
+                    session.cancel.run();
                 } else {
-                    session.apply().accept(message);
+                    session.apply.accept(message);
                 }
             });
         }
@@ -198,11 +236,15 @@ public final class AnvilTextInput {
         private final Method openInventoryView;
         private final Method getRenameText;
         private final Method setRepairCost;
+        private final Class<? extends Event> prepareAnvilEventClass;
+        private final Method prepareGetInventory;
+        private final Method prepareSetResult;
 
         private AnvilBridge(Object anvilMenuType, Method createString, Method builderMethod,
                             Method checkReachableMethod, Method titleStringMethod, Method titleComponentMethod,
                             Method legacySectionDeserializer, Method buildMethod, Method openInventoryView,
-                            Method getRenameText, Method setRepairCost) {
+                            Method getRenameText, Method setRepairCost, Class<? extends Event> prepareAnvilEventClass,
+                            Method prepareGetInventory, Method prepareSetResult) {
             this.anvilMenuType = anvilMenuType;
             this.createString = createString;
             this.builderMethod = builderMethod;
@@ -214,12 +256,17 @@ public final class AnvilTextInput {
             this.openInventoryView = openInventoryView;
             this.getRenameText = getRenameText;
             this.setRepairCost = setRepairCost;
+            this.prepareAnvilEventClass = prepareAnvilEventClass;
+            this.prepareGetInventory = prepareGetInventory;
+            this.prepareSetResult = prepareSetResult;
         }
 
+        @SuppressWarnings("unchecked")
         static AnvilBridge create() {
             try {
                 Class<?> menuTypeClass = Class.forName("org.bukkit.inventory.MenuType");
                 Class<?> anvilViewClass = Class.forName("org.bukkit.inventory.view.AnvilView");
+                Class<? extends Event> prepareClass = (Class<? extends Event>) Class.forName("org.bukkit.event.inventory.PrepareAnvilEvent");
                 Object anvil = menuTypeClass.getField("ANVIL").get(null);
                 Class<?> typedClass = anvil.getClass();
                 Method createString = findMethod(typedClass, "create", HumanEntity.class, String.class);
@@ -245,11 +292,34 @@ public final class AnvilTextInput {
                 Method openView = HumanEntity.class.getMethod("openInventory", InventoryView.class);
                 Method getRenameText = anvilViewClass.getMethod("getRenameText");
                 Method setRepairCost = anvilViewClass.getMethod("setRepairCost", int.class);
+                Method prepareGetInventory = prepareClass.getMethod("getInventory");
+                Method prepareSetResult = prepareClass.getMethod("setResult", ItemStack.class);
                 return new AnvilBridge(anvil, createString, builderMethod, checkReachable, titleString,
-                        titleComponent, legacyDeserializer, buildMethod, openView, getRenameText, setRepairCost);
+                        titleComponent, legacyDeserializer, buildMethod, openView, getRenameText, setRepairCost,
+                        prepareClass, prepareGetInventory, prepareSetResult);
             } catch (ReflectiveOperationException | LinkageError ignored) {
                 return null;
             }
+        }
+
+        void registerPrepareEvent(KitPreviewPlugin plugin, PluginManager manager, Listener listener) {
+            EventExecutor executor = (ignored, event) -> {
+                if (!prepareAnvilEventClass.isInstance(event)) {
+                    return;
+                }
+                try {
+                    Inventory inventory = (Inventory) prepareGetInventory.invoke(event);
+                    AnvilSession session = ANVIL_SESSIONS.get(inventory);
+                    if (session == null) {
+                        return;
+                    }
+                    prepareSetResult.invoke(event, session.applyItem.clone());
+                    setRepairCost(session.view, 0);
+                } catch (ReflectiveOperationException ignoredEx) {
+                    // Ignore incompatible event instances.
+                }
+            };
+            manager.registerEvent(prepareAnvilEventClass, listener, EventPriority.NORMAL, executor, plugin, false);
         }
 
         InventoryView open(Player player, String title) {

@@ -4,7 +4,7 @@ KitPreview adds a browsable, read-only catalog for EssentialsX and CMI kits on B
 
 ## Installation
 
-1. Use Bukkit, CraftBukkit, Spigot, Paper, Purpur, or Folia with Java 21 and install [EssentialsX](https://github.com/EssentialsX/Essentials/releases) or [CMI and CMILib](https://www.zrips.net/cmi/).
+1. Use Bukkit, CraftBukkit, Spigot, Paper, Purpur, or Folia on Minecraft 1.8.8 through 26.x+ with Java 8–25+ and install [EssentialsX](https://github.com/EssentialsX/Essentials/releases) or [CMI and CMILib](https://www.zrips.net/cmi/).
 2. Put the KitPreview JAR in `plugins/` and start the server. No extra runtime library downloads are required.
 3. Run `/kp` in game. Use `/kp admin` to manage previews and kit contents.
 
@@ -93,7 +93,7 @@ gui_menus:
 
 ## Build
 
-With JDK 21 and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.4.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
+With JDK 8+ and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.5.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
 
 KitPreview source is available under the [MIT License](LICENSE).
 

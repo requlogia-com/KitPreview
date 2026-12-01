@@ -1,8 +1,10 @@
 package com.requlogia.kitpreview.menu;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.IntStream;
 
 public enum PreviewLayout {
@@ -36,7 +38,7 @@ public enum PreviewLayout {
             pages.add(page);
         }
         if (pages.isEmpty()) {
-            pages.add(List.of());
+            pages.add(Collections.emptyList());
         }
         return pages;
     }
@@ -69,13 +71,45 @@ public enum PreviewLayout {
         return page;
     }
 
-    record Placement(int item, int menuSlot) {
-    }
-
     static int inventorySlot(int menuSlot) {
         if (menuSlot < 27) {
             return menuSlot + 9;
         }
         return menuSlot < 36 ? menuSlot - 27 : menuSlot;
+    }
+
+    static final class Placement {
+        private final int item;
+        private final int menuSlot;
+
+        Placement(int item, int menuSlot) {
+            this.item = item;
+            this.menuSlot = menuSlot;
+        }
+
+        int item() {
+            return item;
+        }
+
+        int menuSlot() {
+            return menuSlot;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (!(other instanceof Placement)) {
+                return false;
+            }
+            Placement placement = (Placement) other;
+            return item == placement.item && menuSlot == placement.menuSlot;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(item, menuSlot);
+        }
     }
 }

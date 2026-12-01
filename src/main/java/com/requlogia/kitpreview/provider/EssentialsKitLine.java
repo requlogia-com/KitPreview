@@ -1,6 +1,16 @@
 package com.requlogia.kitpreview.provider;
 
-record EssentialsKitLine(int slot, String prefix, String item) {
+final class EssentialsKitLine {
+    private final int slot;
+    private final String prefix;
+    private final String item;
+
+    private EssentialsKitLine(int slot, String prefix, String item) {
+        this.slot = slot;
+        this.prefix = prefix;
+        this.item = item;
+    }
+
     static EssentialsKitLine parse(String line, String currencySymbol) {
         if (line.startsWith("/") || line.startsWith("$") || (!currencySymbol.isEmpty() && line.startsWith(currencySymbol))) {
             return new EssentialsKitLine(-1, "", null);
@@ -19,6 +29,14 @@ record EssentialsKitLine(int slot, String prefix, String item) {
             // Essentials treats a malformed slot as unspecified.
         }
         return new EssentialsKitLine(slot, line.substring(0, separator + 1), line.substring(separator + 1));
+    }
+
+    int slot() {
+        return slot;
+    }
+
+    String item() {
+        return item;
     }
 
     boolean isItem() {

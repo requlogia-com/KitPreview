@@ -29,7 +29,7 @@ public final class PreviewStyles {
     }
 
     Style get(KitSummary kit) {
-        var section = find(config, kit);
+        ConfigurationSection section = find(config, kit);
         if (section == null) {
             return new Style(false, null, null, null, null, null, null, CatalogCard.overrides(null));
         }
@@ -41,17 +41,17 @@ public final class PreviewStyles {
     synchronized void update(KitSummary kit, Consumer<ConfigurationSection> edit)
             throws IOException, InvalidConfigurationException {
         byte[] previous = Files.exists(file) ? Files.readAllBytes(file) : null;
-        var next = load(previous);
-        var section = find(next, kit);
+        YamlConfiguration next = load(previous);
+        ConfigurationSection section = find(next, kit);
         if (section == null) {
-            var provider = next.getConfigurationSection(kit.provider());
+            ConfigurationSection provider = next.getConfigurationSection(kit.provider());
             if (provider == null) {
                 provider = next.createSection(kit.provider());
             }
             section = provider.createSection(kit.name());
         }
         edit.accept(section);
-        var provider = section.getParent();
+        ConfigurationSection provider = section.getParent();
         if (section.getKeys(false).isEmpty()) {
             provider.set(kit.name(), null);
         }
@@ -63,12 +63,12 @@ public final class PreviewStyles {
     }
 
     private static ConfigurationSection find(YamlConfiguration source, KitSummary kit) {
-        var provider = source.getConfigurationSection(kit.provider());
+        ConfigurationSection provider = source.getConfigurationSection(kit.provider());
         return provider == null ? null : provider.getConfigurationSection(kit.name());
     }
 
     private static YamlConfiguration load(byte[] contents) throws InvalidConfigurationException {
-        var yaml = emptyConfig();
+        YamlConfiguration yaml = emptyConfig();
         if (contents != null) {
             yaml.loadFromString(new String(contents, StandardCharsets.UTF_8));
         }
@@ -76,7 +76,7 @@ public final class PreviewStyles {
     }
 
     private static YamlConfiguration emptyConfig() {
-        var yaml = new YamlConfiguration();
+        YamlConfiguration yaml = new YamlConfiguration();
         yaml.options().pathSeparator('\0');
         return yaml;
     }
@@ -89,8 +89,40 @@ public final class PreviewStyles {
         }
     }
 
-    record Style(boolean hidden, PreviewLayout layout, String title, String name, String iconMaterial,
-                 ItemStack iconItem, String iconData, CatalogCard card) {
+    static final class Style {
+        private final boolean hidden;
+        private final PreviewLayout layout;
+        private final String title;
+        private final String name;
+        private final String iconMaterial;
+        private final ItemStack iconItem;
+        private final String iconData;
+        private final CatalogCard card;
+
+        Style(boolean hidden, PreviewLayout layout, String title, String name, String iconMaterial,
+              ItemStack iconItem, String iconData, CatalogCard card) {
+            this.hidden = hidden;
+            this.layout = layout;
+            this.title = title;
+            this.name = name;
+            this.iconMaterial = iconMaterial;
+            this.iconItem = iconItem;
+            this.iconData = iconData;
+            this.card = card;
+        }
+
+        boolean hidden() {
+            return hidden;
+        }
+
+        PreviewLayout layout() {
+            return layout;
+        }
+
+        CatalogCard card() {
+            return card;
+        }
+
         String displayName(KitSummary kit) {
             return name == null ? kit.displayName() : name;
         }
@@ -105,20 +137,20 @@ public final class PreviewStyles {
         }
 
         ItemStack icon(MenuSettings settings) {
-            if (iconItem != null && !iconItem.getType().isAir()) {
+            if (!Materials.isAir(iconItem)) {
                 return MenuView.single(iconItem);
             }
             if (iconData != null && DESERIALIZE_BYTES != null) {
                 try {
-                    var item = (ItemStack) DESERIALIZE_BYTES.invoke(null, Base64.getDecoder().decode(iconData));
-                    if (item != null && !item.getType().isAir()) {
+                    ItemStack item = (ItemStack) DESERIALIZE_BYTES.invoke(null, Base64.getDecoder().decode(iconData));
+                    if (!Materials.isAir(item)) {
                         return MenuView.single(item);
                     }
                 } catch (ReflectiveOperationException | RuntimeException ignored) {
                     // A stale or malformed item override falls back to the configured material.
                 }
             }
-            return new ItemStack(MenuSettings.material(iconMaterial, settings.catalogIcon(), false));
+            return MenuSettings.item(iconMaterial, settings.catalogIcon(), false);
         }
     }
 }

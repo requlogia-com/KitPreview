@@ -22,10 +22,10 @@ import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public final class MenuView implements InventoryHolder {
     private static final Pattern HEX_COLOR = Pattern.compile("&#([0-9a-fA-F]{6})");
-    private final Plugin plugin;
     private final Inventory inventory;
     @SuppressWarnings("unchecked")
     private final Consumer<ClickType>[] actions = new Consumer[54];
@@ -35,7 +35,6 @@ public final class MenuView implements InventoryHolder {
     private Consumer<InventoryCloseEvent> closeHandler;
 
     MenuView(Plugin plugin, String title) {
-        this.plugin = plugin;
         this.inventory = plugin.getServer().createInventory(this, 54, colorize(title));
     }
 
@@ -90,11 +89,11 @@ public final class MenuView implements InventoryHolder {
         inventory.setItem(slot, item);
     }
 
-    void footer(Material material) {
-        if (!material.isAir()) {
+    void footer(ItemStack item) {
+        if (!Materials.isAir(item)) {
             for (int slot = 45; slot < 54; slot++) {
                 if (!occupied[slot]) {
-                    put(slot, icon(material, " "));
+                    put(slot, label(item.clone(), " "));
                 }
             }
         }
@@ -107,6 +106,17 @@ public final class MenuView implements InventoryHolder {
     boolean isOpenFor(HumanEntity player) {
         Inventory top = InventoryViews.topInventory(player.getOpenInventory());
         return inventory.equals(top);
+    }
+
+    static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    static int pageCount(int totalItems, int pageSize) {
+        if (totalItems <= 0) {
+            return 1;
+        }
+        return (totalItems + pageSize - 1) / pageSize;
     }
 
     static ItemStack single(ItemStack item) {
@@ -127,10 +137,14 @@ public final class MenuView implements InventoryHolder {
         return label(new ItemStack(material), title, lore);
     }
 
+    static ItemStack icon(ItemStack base, String title, String... lore) {
+        return label(base.clone(), title, lore);
+    }
+
     static ItemStack label(ItemStack item, String title, String... lore) {
         editMeta(item, meta -> {
             meta.setDisplayName(colorize(title));
-            meta.setLore(Arrays.stream(lore).map(MenuView::colorize).toList());
+            meta.setLore(Arrays.stream(lore).map(MenuView::colorize).collect(Collectors.toList()));
         });
         return item;
     }
@@ -141,12 +155,12 @@ public final class MenuView implements InventoryHolder {
         }
         String normalized = value.replace('\u00a7', '&');
         Matcher matcher = HEX_COLOR.matcher(normalized);
-        StringBuilder buffer = new StringBuilder();
+        StringBuffer buffer = new StringBuffer();
         while (matcher.find()) {
             String hex = matcher.group(1);
-            StringBuilder replacement = new StringBuilder("&x");
+            StringBuilder replacement = new StringBuilder("\u00a7x");
             for (int index = 0; index < hex.length(); index++) {
-                replacement.append('&').append(hex.charAt(index));
+                replacement.append('\u00a7').append(hex.charAt(index));
             }
             matcher.appendReplacement(buffer, Matcher.quoteReplacement(replacement.toString()));
         }
@@ -163,18 +177,15 @@ public final class MenuView implements InventoryHolder {
 
         @EventHandler(ignoreCancelled = false)
         public void onClick(InventoryClickEvent event) {
-            if (!(event.getInventory().getHolder() instanceof MenuView menu)) {
+            if (!(event.getInventory().getHolder() instanceof MenuView)) {
                 return;
             }
+            MenuView menu = (MenuView) event.getInventory().getHolder();
             if (menu.clickHandler != null) {
                 menu.clickHandler.accept(event);
                 return;
             }
             event.setCancelled(true);
-            Inventory clicked = event.getClickedInventory();
-            if (clicked == null || !clicked.equals(menu.inventory)) {
-                return;
-            }
             int slot = event.getRawSlot();
             if (slot < 0 || slot >= menu.actions.length) {
                 return;
@@ -185,8 +196,7 @@ public final class MenuView implements InventoryHolder {
             }
             ItemStack cursor = event.getCursor();
             ClickType click = event.getClick();
-            if ((cursor != null && !cursor.getType().isAir())
-                    || (click != ClickType.LEFT && click != ClickType.RIGHT)) {
+            if (!Materials.isAir(cursor) || (click != ClickType.LEFT && click != ClickType.RIGHT)) {
                 return;
             }
             HumanEntity viewer = event.getWhoClicked();
@@ -199,9 +209,10 @@ public final class MenuView implements InventoryHolder {
 
         @EventHandler(ignoreCancelled = false)
         public void onDrag(InventoryDragEvent event) {
-            if (!(event.getInventory().getHolder() instanceof MenuView menu)) {
+            if (!(event.getInventory().getHolder() instanceof MenuView)) {
                 return;
             }
+            MenuView menu = (MenuView) event.getInventory().getHolder();
             if (menu.dragHandler != null) {
                 menu.dragHandler.accept(event);
             } else {
@@ -211,8 +222,11 @@ public final class MenuView implements InventoryHolder {
 
         @EventHandler
         public void onClose(InventoryCloseEvent event) {
-            if (event.getInventory().getHolder() instanceof MenuView menu && menu.closeHandler != null) {
-                menu.closeHandler.accept(event);
+            if (event.getInventory().getHolder() instanceof MenuView) {
+                MenuView menu = (MenuView) event.getInventory().getHolder();
+                if (menu.closeHandler != null) {
+                    menu.closeHandler.accept(event);
+                }
             }
         }
     }

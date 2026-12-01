@@ -7,6 +7,7 @@ import com.requlogia.kitpreview.menu.MenuView;
 import com.requlogia.kitpreview.menu.PreviewMenus;
 import com.requlogia.kitpreview.menu.PreviewStyles;
 import com.requlogia.kitpreview.provider.KitProviders;
+import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -14,6 +15,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.logging.Level;
 
 public final class KitPreviewPlugin extends JavaPlugin {
@@ -24,7 +26,7 @@ public final class KitPreviewPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        var stylePath = getDataFolder().toPath().resolve("previews.yml");
+        Path stylePath = getDataFolder().toPath().resolve("previews.yml");
         if (!Files.exists(stylePath)) {
             saveResource("previews.yml", false);
         }
@@ -37,19 +39,19 @@ public final class KitPreviewPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        var providers = new KitProviders(getServer().getPluginManager(), getLogger());
+        KitProviders providers = new KitProviders(getServer().getPluginManager(), getLogger());
         menus = new PreviewMenus(this, providers, styles);
-        var admin = new AdminMenus(this, providers, styles, menus);
+        AdminMenus admin = new AdminMenus(this, providers, styles, menus);
         getServer().getPluginManager().registerEvents(MenuView.listener(this), this);
-        getServer().getPluginManager().registerEvents(AnvilTextInput.listener(this), this);
-        var handler = new KitPreviewCommand(this, menus, admin, providers);
-        var command = getCommand("kitpreview");
+        AnvilTextInput.register(this);
+        KitPreviewCommand handler = new KitPreviewCommand(this, menus, admin, providers);
+        PluginCommand command = getCommand("kitpreview");
         command.setExecutor(handler);
         command.setTabCompleter(handler);
     }
 
     void reloadSettings() throws IOException, InvalidConfigurationException {
-        var updatedMessages = loadMessages();
+        Messages updatedMessages = loadMessages();
         styles.reload();
         reloadConfig();
         messages = updatedMessages;
@@ -57,7 +59,7 @@ public final class KitPreviewPlugin extends JavaPlugin {
     }
 
     private Messages loadMessages() throws IOException, InvalidConfigurationException {
-        var configuration = new YamlConfiguration();
+        YamlConfiguration configuration = new YamlConfiguration();
         configuration.load(new File(getDataFolder(), "config.yml"));
         return Messages.load(this, configuration.getString("language", "en"));
     }

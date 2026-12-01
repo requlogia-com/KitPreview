@@ -10,7 +10,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.logging.Level;
+import java.util.stream.Collectors;
 
 public final class PreviewMenus {
     private final KitPreviewPlugin plugin;
@@ -24,23 +26,25 @@ public final class PreviewMenus {
     }
 
     public List<KitSummary> visibleKits(Player player) {
-        return providers.kits().stream().filter(kit -> kit.canView(player) && !styles.get(kit).hidden()).toList();
+        return providers.kits().stream()
+                .filter(kit -> kit.canView(player) && !styles.get(kit).hidden())
+                .collect(Collectors.toList());
     }
 
     public void catalog(Player player, int requestedPage) {
         if (!player.hasPermission("kitpreview.use")) {
             return;
         }
-        var settings = MenuSettings.read(plugin);
-        var view = new MenuView(plugin, settings.catalogTitle());
-        var kits = visibleKits(player);
-        var slots = settings.catalogSlots();
-        int count = Math.max(1, Math.ceilDiv(kits.size(), slots.size()));
-        int page = Math.clamp(requestedPage, 0, count - 1);
+        MenuSettings settings = MenuSettings.read(plugin);
+        MenuView view = new MenuView(plugin, settings.catalogTitle());
+        List<KitSummary> kits = visibleKits(player);
+        List<Integer> slots = settings.catalogSlots();
+        int count = MenuView.pageCount(kits.size(), slots.size());
+        int page = MenuView.clamp(requestedPage, 0, count - 1);
         int start = page * slots.size();
         for (int index = start; index < Math.min(start + slots.size(), kits.size()); index++) {
-            var kit = kits.get(index);
-            var style = styles.get(kit);
+            KitSummary kit = kits.get(index);
+            PreviewStyles.Style style = styles.get(kit);
             view.put(slots.get(index - start), cardIcon(plugin, kit, style, settings),
                     click -> preview(player, kit.id(), 0, page));
         }
@@ -53,10 +57,10 @@ public final class PreviewMenus {
     }
 
     static ItemStack cardIcon(KitPreviewPlugin plugin, KitSummary kit, PreviewStyles.Style style, MenuSettings settings) {
-        var card = style.card().withDefaults(CatalogCard.defaults(plugin.getConfig(), kit));
+        CatalogCard card = style.card().withDefaults(CatalogCard.defaults(plugin.getConfig(), kit));
         String name = style.displayName(kit);
         String hint = plugin.messages().text("preview.click");
-        var lore = card.lore().stream().map(line -> card.render(line, kit, name, hint)).toArray(String[]::new);
+        String[] lore = card.lore().stream().map(line -> card.render(line, kit, name, hint)).toArray(String[]::new);
         return MenuView.label(style.icon(settings), card.render(card.name(), kit, name, hint), lore);
     }
 
@@ -72,28 +76,28 @@ public final class PreviewMenus {
         if (!player.hasPermission(admin ? "kitpreview.admin" : "kitpreview.use")) {
             return;
         }
-        var kits = admin ? providers.kits() : visibleKits(player);
-        var summary = kits.stream().filter(kit -> kit.id().equals(id)).findFirst();
-        if (summary.isEmpty()) {
+        List<KitSummary> kits = admin ? providers.kits() : visibleKits(player);
+        Optional<KitSummary> summary = kits.stream().filter(kit -> kit.id().equals(id)).findFirst();
+        if (!summary.isPresent()) {
             player.sendMessage(MenuView.colorize(plugin.messages().text("preview.unavailable")));
             return;
         }
-        var kit = summary.get();
+        KitSummary kit = summary.get();
         KitContents contents;
         try {
-            contents = providers.provider(kit.provider()).orElseThrow().contents(kit, player);
+            contents = providers.provider(kit.provider()).orElseThrow(IllegalStateException::new).contents(kit, player);
         } catch (Exception | LinkageError exception) {
             plugin.getLogger().log(Level.WARNING, "Could not read kit " + kit.id(), exception);
             player.sendMessage(MenuView.colorize(plugin.messages().text("preview.load-failed")));
             return;
         }
-        var settings = MenuSettings.read(plugin);
-        var style = styles.get(kit);
-        var slots = contents.items().stream().map(KitContents.Entry::slot).toList();
-        var pages = style.layout(settings).place(slots, settings.gridSlots());
-        int page = Math.clamp(requestedPage, 0, pages.size() - 1);
-        var view = new MenuView(plugin, style.title(kit, settings));
-        for (var placement : pages.get(page)) {
+        MenuSettings settings = MenuSettings.read(plugin);
+        PreviewStyles.Style style = styles.get(kit);
+        List<Integer> slots = contents.items().stream().map(KitContents.Entry::slot).collect(Collectors.toList());
+        List<List<PreviewLayout.Placement>> pages = style.layout(settings).place(slots, settings.gridSlots());
+        int page = MenuView.clamp(requestedPage, 0, pages.size() - 1);
+        MenuView view = new MenuView(plugin, style.title(kit, settings));
+        for (PreviewLayout.Placement placement : pages.get(page)) {
             view.put(placement.menuSlot(), contents.items().get(placement.item()).item());
         }
         if (contents.items().isEmpty()) {

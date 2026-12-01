@@ -2,6 +2,8 @@ package com.requlogia.kitpreview.menu;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -9,30 +11,38 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class PreviewLayoutTest {
     @Test
     void gridFollowsConfiguredOrderAndPaginates() {
-        var pages = PreviewLayout.GRID.place(List.of(39, -1, 8), List.of(4, 2));
-        assertEquals(List.of(new PreviewLayout.Placement(0, 4), new PreviewLayout.Placement(1, 2)), pages.getFirst());
-        assertEquals(List.of(new PreviewLayout.Placement(2, 4)), pages.getLast());
+        List<List<PreviewLayout.Placement>> pages = PreviewLayout.GRID.place(Arrays.asList(39, -1, 8), Arrays.asList(4, 2));
+        assertEquals(Arrays.asList(new PreviewLayout.Placement(0, 4), new PreviewLayout.Placement(1, 2)), pages.get(0));
+        assertEquals(Collections.singletonList(new PreviewLayout.Placement(2, 4)), pages.get(pages.size() - 1));
     }
 
     @Test
     void inventoryKeepsHotbarAndEquipmentAndResolvesCollisions() {
-        var pages = PreviewLayout.INVENTORY.place(List.of(-1, 0, 9, 39, 39, 40), List.of(0, 1));
-        assertEquals(List.of(new PreviewLayout.Placement(1, 27), new PreviewLayout.Placement(2, 0),
-                new PreviewLayout.Placement(3, 39), new PreviewLayout.Placement(5, 40),
-                new PreviewLayout.Placement(0, 1), new PreviewLayout.Placement(4, 2)), pages.getFirst());
+        List<List<PreviewLayout.Placement>> pages = PreviewLayout.INVENTORY.place(
+                Arrays.asList(-1, 0, 9, 39, 39, 40), Arrays.asList(0, 1));
+        assertEquals(Arrays.asList(
+                new PreviewLayout.Placement(1, 27),
+                new PreviewLayout.Placement(2, 0),
+                new PreviewLayout.Placement(3, 39),
+                new PreviewLayout.Placement(5, 40),
+                new PreviewLayout.Placement(0, 1),
+                new PreviewLayout.Placement(4, 2)
+        ), pages.get(0));
     }
 
     @Test
     void emptyKitHasOnePage() {
-        assertEquals(List.of(List.of()), PreviewLayout.GRID.place(List.of(), List.of(0)));
+        assertEquals(Collections.singletonList(Collections.emptyList()),
+                PreviewLayout.GRID.place(Collections.emptyList(), Collections.singletonList(0)));
     }
 
     @Test
     void inventoryPlacementRoundTripsEditorSlots() {
         for (int menuSlot = 0; menuSlot <= 40; menuSlot++) {
             int inventorySlot = PreviewLayout.inventorySlot(menuSlot);
-            var pages = PreviewLayout.INVENTORY.place(List.of(inventorySlot), MenuSettings.CONTENT_SLOTS);
-            assertEquals(List.of(new PreviewLayout.Placement(0, menuSlot)), pages.getFirst());
+            List<List<PreviewLayout.Placement>> pages = PreviewLayout.INVENTORY.place(
+                    Collections.singletonList(inventorySlot), MenuSettings.CONTENT_SLOTS);
+            assertEquals(Collections.singletonList(new PreviewLayout.Placement(0, menuSlot)), pages.get(0));
         }
     }
 }
