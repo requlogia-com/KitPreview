@@ -75,7 +75,7 @@ public final class PreviewMenus {
         var kits = admin ? providers.kits() : visibleKits(player);
         var summary = kits.stream().filter(kit -> kit.id().equals(id)).findFirst();
         if (summary.isEmpty()) {
-            player.sendMessage(plugin.messages().text("preview.unavailable"));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("preview.unavailable")));
             return;
         }
         var kit = summary.get();
@@ -84,7 +84,7 @@ public final class PreviewMenus {
             contents = providers.provider(kit.provider()).orElseThrow().contents(kit, player);
         } catch (Exception | LinkageError exception) {
             plugin.getLogger().log(Level.WARNING, "Could not read kit " + kit.id(), exception);
-            player.sendMessage(plugin.messages().text("preview.load-failed"));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("preview.load-failed")));
             return;
         }
         var settings = MenuSettings.read(plugin);
@@ -120,7 +120,7 @@ public final class PreviewMenus {
         }
     }
 
-    public void closeAll() {
-        MenuView.closeAll(plugin);
+    public void closeAll(boolean shuttingDown) {
+        MenuView.closeAll(plugin, shuttingDown);
     }
 }

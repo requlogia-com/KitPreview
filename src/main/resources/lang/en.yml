@@ -80,5 +80,7 @@ editor:
   lore-title: '&8Lore line'
   remove: '&cRemove item'
   apply: '&aApply text'
+  chat-prompt: '&e{0}&7: Type the text in chat, or type &ccancel &7to go back.'
+  chat-current: '&7Current value: &f{0}'
   saved: 'EssentialsX kit items saved.'
   failed: 'The kit edit failed. Check the server log.'

@@ -7,10 +7,10 @@ import org.bukkit.plugin.PluginManager;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -18,7 +18,7 @@ import java.util.logging.Logger;
 public final class KitProviders {
     private final PluginManager plugins;
     private final Logger logger;
-    private final Set<String> failed = new HashSet<>();
+    private final Set<String> failed = ConcurrentHashMap.newKeySet();
 
     public KitProviders(PluginManager plugins, Logger logger) {
         this.plugins = plugins;

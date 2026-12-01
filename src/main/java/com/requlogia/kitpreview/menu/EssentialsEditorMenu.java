@@ -1,10 +1,10 @@
 package com.requlogia.kitpreview.menu;
 
 import com.requlogia.kitpreview.KitPreviewPlugin;
+import com.requlogia.kitpreview.PlatformScheduler;
 import com.requlogia.kitpreview.provider.EssentialsKitEditor;
 import com.requlogia.kitpreview.provider.EssentialsKitEditor.EditableItem;
 import com.requlogia.kitpreview.provider.KitSummary;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -78,8 +78,8 @@ final class EssentialsEditorMenu {
         view.footer(MenuSettings.read(plugin).footer());
         view.show(player);
         if (picked != null && view.isOpenFor(player)) {
-            var cursor = editorIcon(picked).asOne();
-            cursor.editMeta(meta -> meta.getPersistentDataContainer().set(cursorKey, PersistentDataType.BYTE, (byte) 1));
+            var cursor = MenuView.single(editorIcon(picked));
+            MenuView.editMeta(cursor, meta -> meta.getPersistentDataContainer().set(cursorKey, PersistentDataType.BYTE, (byte) 1));
             player.setItemOnCursor(cursor);
         }
     }
@@ -114,7 +114,7 @@ final class EssentialsEditorMenu {
         var cursor = event.getCursor();
         if (cursor != null && !cursor.getType().isAir()) {
             if (page == 0 && slot <= 40) {
-                var stack = click == ClickType.RIGHT ? cursor.asOne() : cursor.clone();
+                var stack = click == ClickType.RIGHT ? MenuView.single(cursor) : cursor.clone();
                 editNextTick(event.getView(), () -> copy(stack, slot, rows));
             }
         } else if (click == ClickType.RIGHT && rows[slot] != null) {
@@ -152,13 +152,16 @@ final class EssentialsEditorMenu {
     }
 
     private static boolean isEditorCursor(ItemStack item, NamespacedKey key) {
-        return item != null && !item.getType().isAir()
-                && item.getPersistentDataContainer().has(key, PersistentDataType.BYTE);
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) {
+            return false;
+        }
+        var meta = item.getItemMeta();
+        return meta != null && meta.getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }
 
     static void clearCursor(Plugin plugin, InventoryView view) {
-        if (isEditorCursor(view.getCursor(), cursorKey(plugin))) {
-            view.setCursor(null);
+        if (isEditorCursor(InventoryViews.cursor(view), cursorKey(plugin))) {
+            InventoryViews.setCursor(view, null);
         }
     }
 
@@ -216,22 +219,24 @@ final class EssentialsEditorMenu {
         if (entry.icon() != null) {
             view.put(12, MenuView.icon(Material.NAME_TAG, plugin.messages().text("editor.name"), plugin.messages().text("editor.clear-name")), click -> {
                 if (click == ClickType.RIGHT) {
-                    updateItem(entry, page, item -> item.editMeta(meta -> meta.displayName(null)));
+                    updateItem(entry, page, item -> MenuView.editMeta(item, meta -> meta.setDisplayName(null)));
                 } else {
                     textInput(plugin.messages().text("editor.name-title"), value -> updateItem(entry, page,
-                            item -> item.editMeta(meta -> meta.displayName(MenuView.text(value)))), () -> itemOptions(entry, page));
+                            item -> MenuView.editMeta(item, meta -> meta.setDisplayName(MenuView.colorize(value)))),
+                            () -> itemOptions(entry, page));
                 }
             });
             view.put(14, MenuView.icon(Material.WRITABLE_BOOK, plugin.messages().text("editor.lore"), plugin.messages().text("editor.clear-lore")), click -> {
                 if (click == ClickType.RIGHT) {
-                    updateItem(entry, page, item -> item.editMeta(meta -> meta.lore(null)));
+                    updateItem(entry, page, item -> MenuView.editMeta(item, meta -> meta.setLore(null)));
                 } else {
-                    textInput(plugin.messages().text("editor.lore-title"), value -> updateItem(entry, page, item -> item.editMeta(meta -> {
-                        List<Component> previous = meta.lore();
-                        var lore = previous == null ? new ArrayList<Component>() : new ArrayList<>(previous);
-                        lore.add(MenuView.text(value));
-                        meta.lore(lore);
-                    })), () -> itemOptions(entry, page));
+                    textInput(plugin.messages().text("editor.lore-title"), value -> updateItem(entry, page,
+                            item -> MenuView.editMeta(item, meta -> {
+                                List<String> previous = meta.getLore();
+                                var lore = previous == null ? new ArrayList<String>() : new ArrayList<>(previous);
+                                lore.add(MenuView.colorize(value));
+                                meta.setLore(lore);
+                            })), () -> itemOptions(entry, page));
                 }
             });
         }
@@ -263,9 +268,10 @@ final class EssentialsEditorMenu {
     }
 
     private void editNextTick(InventoryView view, Runnable edit) {
-        plugin.getServer().getScheduler().runTask(plugin, () -> {
+        var top = InventoryViews.topInventory(view);
+        PlatformScheduler.runEntity(plugin, player, () -> {
             if (player.isOnline() && AdminMenus.canEditContents(player)
-                    && player.getOpenInventory().getTopInventory().equals(view.getTopInventory())) {
+                    && top != null && top.equals(InventoryViews.topInventory(player.getOpenInventory()))) {
                 edit.run();
             }
         });
@@ -278,7 +284,7 @@ final class EssentialsEditorMenu {
         boolean switchLayout = draft.slotsChanged();
         try {
             draft.save();
-            player.sendMessage(plugin.messages().text("editor.saved"));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("editor.saved")));
         } catch (Exception | LinkageError exception) {
             report(exception);
             return;
@@ -298,12 +304,12 @@ final class EssentialsEditorMenu {
             styles.update(kit, section -> section.set("layout", PreviewLayout.INVENTORY.name()));
         } catch (Exception exception) {
             plugin.getLogger().log(Level.WARNING, "Could not switch preview layout to INVENTORY for " + kit.id(), exception);
-            player.sendMessage(plugin.messages().text("admin.save-failed"));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("admin.save-failed")));
         }
     }
 
     private void report(Throwable exception) {
         plugin.getLogger().log(Level.WARNING, "Could not edit EssentialsX kit " + kit.name(), exception);
-        player.sendMessage(plugin.messages().text("editor.failed"));
+        player.sendMessage(MenuView.colorize(plugin.messages().text("editor.failed")));
     }
 }

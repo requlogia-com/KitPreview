@@ -2,6 +2,8 @@ package com.requlogia.kitpreview;
 
 import com.requlogia.kitpreview.config.Messages;
 import com.requlogia.kitpreview.menu.AdminMenus;
+import com.requlogia.kitpreview.menu.AnvilTextInput;
+import com.requlogia.kitpreview.menu.MenuView;
 import com.requlogia.kitpreview.menu.PreviewMenus;
 import com.requlogia.kitpreview.menu.PreviewStyles;
 import com.requlogia.kitpreview.provider.KitProviders;
@@ -17,7 +19,7 @@ import java.util.logging.Level;
 public final class KitPreviewPlugin extends JavaPlugin {
     private PreviewMenus menus;
     private PreviewStyles styles;
-    private Messages messages;
+    private volatile Messages messages;
 
     @Override
     public void onEnable() {
@@ -38,6 +40,8 @@ public final class KitPreviewPlugin extends JavaPlugin {
         var providers = new KitProviders(getServer().getPluginManager(), getLogger());
         menus = new PreviewMenus(this, providers, styles);
         var admin = new AdminMenus(this, providers, styles, menus);
+        getServer().getPluginManager().registerEvents(MenuView.listener(this), this);
+        getServer().getPluginManager().registerEvents(AnvilTextInput.listener(this), this);
         var handler = new KitPreviewCommand(this, menus, admin, providers);
         var command = getCommand("kitpreview");
         command.setExecutor(handler);
@@ -49,7 +53,7 @@ public final class KitPreviewPlugin extends JavaPlugin {
         styles.reload();
         reloadConfig();
         messages = updatedMessages;
-        menus.closeAll();
+        menus.closeAll(false);
     }
 
     private Messages loadMessages() throws IOException, InvalidConfigurationException {
@@ -65,7 +69,7 @@ public final class KitPreviewPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (menus != null) {
-            menus.closeAll();
+            menus.closeAll(true);
         }
     }
 }

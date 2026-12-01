@@ -1,6 +1,7 @@
 package com.requlogia.kitpreview;
 
 import com.requlogia.kitpreview.menu.AdminMenus;
+import com.requlogia.kitpreview.menu.MenuView;
 import com.requlogia.kitpreview.menu.PreviewMenus;
 import com.requlogia.kitpreview.provider.KitProviders;
 import com.requlogia.kitpreview.provider.KitSummary;
@@ -35,19 +36,19 @@ final class KitPreviewCommand implements TabExecutor {
             return true;
         }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(plugin.messages().text("command.player-only"));
+            sender.sendMessage(MenuView.colorize(plugin.messages().text("command.player-only")));
             return true;
         }
         if (args.length == 1 && args[0].equalsIgnoreCase("admin")) {
             if (player.hasPermission("kitpreview.admin")) {
                 showNextTick(player, () -> admin.catalog(player, 0));
             } else {
-                player.sendMessage(plugin.messages().text("command.admin-denied"));
+                player.sendMessage(MenuView.colorize(plugin.messages().text("command.admin-denied")));
             }
             return true;
         }
         if (!player.hasPermission("kitpreview.use")) {
-            player.sendMessage(plugin.messages().text("command.preview-denied"));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("command.preview-denied")));
             return true;
         }
         if (args.length == 0) {
@@ -60,13 +61,13 @@ final class KitPreviewCommand implements TabExecutor {
             return true;
         }
         String adminHelp = player.hasPermission("kitpreview.admin") ? " | admin | reload" : "";
-        player.sendMessage(plugin.messages().text("command.usage", label, adminHelp));
+        player.sendMessage(MenuView.colorize(plugin.messages().text("command.usage", label, adminHelp)));
         return true;
     }
 
     private void showNextTick(Player player, Runnable show) {
         // Menu plugins can dispatch player commands inside an inventory click event.
-        plugin.getServer().getScheduler().runTask(plugin, () -> {
+        PlatformScheduler.runEntity(plugin, player, () -> {
             if (player.isOnline()) {
                 show.run();
             }
@@ -75,15 +76,15 @@ final class KitPreviewCommand implements TabExecutor {
 
     private void reload(CommandSender sender) {
         if (!sender.hasPermission("kitpreview.admin")) {
-            sender.sendMessage(plugin.messages().text("command.reload-denied"));
+            sender.sendMessage(MenuView.colorize(plugin.messages().text("command.reload-denied")));
             return;
         }
         try {
             plugin.reloadSettings();
-            sender.sendMessage(plugin.messages().text("command.reloaded"));
+            sender.sendMessage(MenuView.colorize(plugin.messages().text("command.reloaded")));
         } catch (Exception exception) {
             plugin.getLogger().log(Level.WARNING, "Could not reload KitPreview settings", exception);
-            sender.sendMessage(plugin.messages().text("command.reload-failed"));
+            sender.sendMessage(MenuView.colorize(plugin.messages().text("command.reload-failed")));
         }
     }
 
@@ -94,9 +95,10 @@ final class KitPreviewCommand implements TabExecutor {
         var matches = menus.visibleKits(player).stream().filter(kit -> kit.id().equalsIgnoreCase(key)
                 || (!key.contains(":") && kit.name().equalsIgnoreCase(key))).toList();
         if (matches.isEmpty()) {
-            player.sendMessage(plugin.messages().text("preview.unavailable"));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("preview.unavailable")));
         } else if (matches.size() > 1) {
-            player.sendMessage(plugin.messages().text("command.ambiguous", String.join(", ", matches.stream().map(KitSummary::id).toList())));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("command.ambiguous",
+                    String.join(", ", matches.stream().map(KitSummary::id).toList()))));
         } else {
             menus.preview(player, matches.getFirst().id(), 0, 0);
         }

@@ -1,11 +1,11 @@
 # KitPreview
 
-KitPreview adds a browsable, read-only catalog for EssentialsX and CMI kits on Paper. It detects enabled providers automatically and reads their current kits when a player opens the catalog. The built-in menus use [Inventory Framework](https://github.com/stefvanschie/IF), and DeluxeMenus can open the catalog or any individual preview.
+KitPreview adds a browsable, read-only catalog for EssentialsX and CMI kits on Bukkit, CraftBukkit, Spigot, Paper, Purpur, and Folia. It detects enabled providers automatically and reads their current kits when a player opens the catalog. DeluxeMenus can also open the catalog or any individual preview.
 
 ## Installation
 
-1. Use Paper 1.21.11 with Java 21 and install [EssentialsX](https://github.com/EssentialsX/Essentials/releases) or [CMI and CMILib](https://www.zrips.net/cmi/).
-2. Put the KitPreview JAR in `plugins/` and start the server. Paper downloads Inventory Framework from its Maven Central mirror on first startup and caches it in the server's `libraries/` directory.
+1. Use Bukkit, CraftBukkit, Spigot, Paper, Purpur, or Folia with Java 21 and install [EssentialsX](https://github.com/EssentialsX/Essentials/releases) or [CMI and CMILib](https://www.zrips.net/cmi/).
+2. Put the KitPreview JAR in `plugins/` and start the server. No extra runtime library downloads are required.
 3. Run `/kp` in game. Use `/kp admin` to manage previews and kit contents.
 
 Both providers can run together. Each kit has a qualified ID such as `essentials:starter` or `cmi:starter`. The catalog shows both entries if they share the same name.
@@ -93,7 +93,7 @@ gui_menus:
 
 ## Build
 
-With JDK 21 and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.3.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
+With JDK 21 and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.4.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
 
-KitPreview source is available under the [MIT License](LICENSE). The bundled Inventory Framework license is included in the JAR.
+KitPreview source is available under the [MIT License](LICENSE).
 

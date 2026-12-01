@@ -8,6 +8,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,28 +16,30 @@ import java.util.Base64;
 import java.util.function.Consumer;
 
 public final class PreviewStyles {
+    private static final Method DESERIALIZE_BYTES = findDeserializeBytes();
     private final Path file;
-    private YamlConfiguration config = emptyConfig();
+    private volatile YamlConfiguration config = emptyConfig();
 
     public PreviewStyles(Path file) {
         this.file = file;
     }
 
-    public void reload() throws IOException, InvalidConfigurationException {
+    public synchronized void reload() throws IOException, InvalidConfigurationException {
         config = load(Files.exists(file) ? Files.readAllBytes(file) : null);
     }
 
     Style get(KitSummary kit) {
         var section = find(config, kit);
         if (section == null) {
-            return new Style(false, null, null, null, null, null, CatalogCard.overrides(null));
+            return new Style(false, null, null, null, null, null, null, CatalogCard.overrides(null));
         }
         return new Style(section.getBoolean("hidden"), PreviewLayout.parse(section.getString("layout"), null),
                 section.getString("title"), section.getString("name"), section.getString("icon-material"),
-                section.getString("icon-data"), CatalogCard.overrides(section));
+                section.getItemStack("icon-item"), section.getString("icon-data"), CatalogCard.overrides(section));
     }
 
-    void update(KitSummary kit, Consumer<ConfigurationSection> edit) throws IOException, InvalidConfigurationException {
+    synchronized void update(KitSummary kit, Consumer<ConfigurationSection> edit)
+            throws IOException, InvalidConfigurationException {
         byte[] previous = Files.exists(file) ? Files.readAllBytes(file) : null;
         var next = load(previous);
         var section = find(next, kit);
@@ -78,8 +81,16 @@ public final class PreviewStyles {
         return yaml;
     }
 
-    record Style(boolean hidden, PreviewLayout layout, String title, String name, String iconMaterial, String iconData,
-                 CatalogCard card) {
+    private static Method findDeserializeBytes() {
+        try {
+            return ItemStack.class.getMethod("deserializeBytes", byte[].class);
+        } catch (NoSuchMethodException ignored) {
+            return null;
+        }
+    }
+
+    record Style(boolean hidden, PreviewLayout layout, String title, String name, String iconMaterial,
+                 ItemStack iconItem, String iconData, CatalogCard card) {
         String displayName(KitSummary kit) {
             return name == null ? kit.displayName() : name;
         }
@@ -94,13 +105,16 @@ public final class PreviewStyles {
         }
 
         ItemStack icon(MenuSettings settings) {
-            if (iconData != null) {
+            if (iconItem != null && !iconItem.getType().isAir()) {
+                return MenuView.single(iconItem);
+            }
+            if (iconData != null && DESERIALIZE_BYTES != null) {
                 try {
-                    var item = ItemStack.deserializeBytes(Base64.getDecoder().decode(iconData));
-                    if (!item.getType().isAir()) {
-                        return item.asOne();
+                    var item = (ItemStack) DESERIALIZE_BYTES.invoke(null, Base64.getDecoder().decode(iconData));
+                    if (item != null && !item.getType().isAir()) {
+                        return MenuView.single(item);
                     }
-                } catch (RuntimeException ignored) {
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
                     // A stale or malformed item override falls back to the configured material.
                 }
             }

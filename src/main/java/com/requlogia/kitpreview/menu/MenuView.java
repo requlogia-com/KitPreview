@@ -1,50 +1,76 @@
 package com.requlogia.kitpreview.menu;
 
-import com.github.stefvanschie.inventoryframework.adventuresupport.ComponentHolder;
-import com.github.stefvanschie.inventoryframework.gui.GuiItem;
-import com.github.stefvanschie.inventoryframework.gui.type.ChestGui;
-import com.github.stefvanschie.inventoryframework.gui.type.util.Gui;
-import com.github.stefvanschie.inventoryframework.pane.StaticPane;
-import com.github.stefvanschie.inventoryframework.pane.util.Slot;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import com.requlogia.kitpreview.PlatformScheduler;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Arrays;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-final class MenuView {
+public final class MenuView implements InventoryHolder {
+    private static final Pattern HEX_COLOR = Pattern.compile("&#([0-9a-fA-F]{6})");
     private final Plugin plugin;
-    private final ChestGui gui;
-    private final StaticPane contents = new StaticPane(9, 6);
+    private final Inventory inventory;
+    @SuppressWarnings("unchecked")
+    private final Consumer<ClickType>[] actions = new Consumer[54];
     private final boolean[] occupied = new boolean[54];
+    private Consumer<InventoryClickEvent> clickHandler;
+    private Consumer<InventoryDragEvent> dragHandler;
+    private Consumer<InventoryCloseEvent> closeHandler;
 
     MenuView(Plugin plugin, String title) {
         this.plugin = plugin;
-        gui = new ChestGui(6, ComponentHolder.of(text(title)), plugin);
-        gui.setOnGlobalClick(event -> event.setCancelled(true));
-        gui.setOnOutsideClick(event -> event.setCancelled(true));
-        gui.setOnGlobalDrag(event -> event.setCancelled(true));
-        gui.addPane(Slot.fromXY(0, 0), contents);
+        this.inventory = plugin.getServer().createInventory(this, 54, colorize(title));
     }
 
-    static void closeAll(Plugin plugin) {
+    public static Listener listener(Plugin plugin) {
+        return new MenuListener(plugin);
+    }
+
+    public static void closeAll(Plugin plugin, boolean shuttingDown) {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
-            var view = player.getOpenInventory();
-            var top = view.getTopInventory();
-            if (top.getHolder(false) instanceof Gui || Gui.getGui(top) != null) {
-                EssentialsEditorMenu.clearCursor(plugin, view);
-                player.closeInventory();
+            if (shuttingDown) {
+                if (PlatformScheduler.isOwnedByCurrentThread(player)) {
+                    closeIfOpen(plugin, player);
+                }
+            } else {
+                PlatformScheduler.runEntityOrNow(plugin, player, () -> {
+                    if (player.isOnline()) {
+                        closeIfOpen(plugin, player);
+                    }
+                });
             }
         }
+    }
+
+    private static void closeIfOpen(Plugin plugin, Player player) {
+        InventoryView view = player.getOpenInventory();
+        Inventory top = InventoryViews.topInventory(view);
+        if (top != null && (top.getHolder() instanceof MenuView || AnvilTextInput.isSessionInventory(top))) {
+            EssentialsEditorMenu.clearCursor(plugin, view);
+            player.closeInventory();
+        }
+    }
+
+    @Override
+    public Inventory getInventory() {
+        return inventory;
     }
 
     void put(int slot, ItemStack item) {
@@ -53,32 +79,15 @@ final class MenuView {
 
     void editClicks(Consumer<InventoryClickEvent> click, Consumer<InventoryDragEvent> drag,
                     Consumer<InventoryCloseEvent> close) {
-        gui.setOnGlobalClick(click);
-        gui.setOnGlobalDrag(drag);
-        gui.setOnClose(close);
+        this.clickHandler = click;
+        this.dragHandler = drag;
+        this.closeHandler = close;
     }
 
     void put(int slot, ItemStack item, Consumer<ClickType> action) {
         occupied[slot] = true;
-        var guiItem = action == null ? new GuiItem(item, plugin)
-                : new GuiItem(item, event -> actAfterClick(event, action), plugin);
-        contents.addItem(guiItem, Slot.fromIndex(slot));
-    }
-
-    private void actAfterClick(InventoryClickEvent event, Consumer<ClickType> action) {
-        if (!event.getView().getTopInventory().equals(event.getClickedInventory())
-                || (event.getCursor() != null && !event.getCursor().getType().isAir())
-                || (event.getClick() != ClickType.LEFT && event.getClick() != ClickType.RIGHT)) {
-            return;
-        }
-        var viewer = event.getWhoClicked();
-        var inventory = event.getView().getTopInventory();
-        ClickType click = event.getClick();
-        plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (viewer.getOpenInventory().getTopInventory().equals(inventory)) {
-                action.accept(click);
-            }
-        });
+        actions[slot] = action;
+        inventory.setItem(slot, item);
     }
 
     void footer(Material material) {
@@ -92,11 +101,26 @@ final class MenuView {
     }
 
     void show(Player player) {
-        gui.show(player);
+        player.openInventory(inventory);
     }
 
-    boolean isOpenFor(Player player) {
-        return player.getOpenInventory().getTopInventory().getHolder(false) == gui;
+    boolean isOpenFor(HumanEntity player) {
+        Inventory top = InventoryViews.topInventory(player.getOpenInventory());
+        return inventory.equals(top);
+    }
+
+    static ItemStack single(ItemStack item) {
+        ItemStack copy = item.clone();
+        copy.setAmount(1);
+        return copy;
+    }
+
+    static void editMeta(ItemStack item, Consumer<ItemMeta> edit) {
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            edit.accept(meta);
+            item.setItemMeta(meta);
+        }
     }
 
     static ItemStack icon(Material material, String title, String... lore) {
@@ -104,15 +128,92 @@ final class MenuView {
     }
 
     static ItemStack label(ItemStack item, String title, String... lore) {
-        item.editMeta(meta -> {
-            meta.displayName(text(title));
-            meta.lore(Arrays.stream(lore).map(MenuView::text).toList());
+        editMeta(item, meta -> {
+            meta.setDisplayName(colorize(title));
+            meta.setLore(Arrays.stream(lore).map(MenuView::colorize).toList());
         });
         return item;
     }
 
-    static Component text(String value) {
-        return LegacyComponentSerializer.legacyAmpersand().deserialize(value.replace('\u00a7', '&'))
-                .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+    public static String colorize(String value) {
+        if (value == null || value.isEmpty()) {
+            return "";
+        }
+        String normalized = value.replace('\u00a7', '&');
+        Matcher matcher = HEX_COLOR.matcher(normalized);
+        StringBuilder buffer = new StringBuilder();
+        while (matcher.find()) {
+            String hex = matcher.group(1);
+            StringBuilder replacement = new StringBuilder("&x");
+            for (int index = 0; index < hex.length(); index++) {
+                replacement.append('&').append(hex.charAt(index));
+            }
+            matcher.appendReplacement(buffer, Matcher.quoteReplacement(replacement.toString()));
+        }
+        matcher.appendTail(buffer);
+        return ChatColor.translateAlternateColorCodes('&', buffer.toString());
+    }
+
+    private static final class MenuListener implements Listener {
+        private final Plugin plugin;
+
+        private MenuListener(Plugin plugin) {
+            this.plugin = plugin;
+        }
+
+        @EventHandler(ignoreCancelled = false)
+        public void onClick(InventoryClickEvent event) {
+            if (!(event.getInventory().getHolder() instanceof MenuView menu)) {
+                return;
+            }
+            if (menu.clickHandler != null) {
+                menu.clickHandler.accept(event);
+                return;
+            }
+            event.setCancelled(true);
+            Inventory clicked = event.getClickedInventory();
+            if (clicked == null || !clicked.equals(menu.inventory)) {
+                return;
+            }
+            int slot = event.getRawSlot();
+            if (slot < 0 || slot >= menu.actions.length) {
+                return;
+            }
+            Consumer<ClickType> action = menu.actions[slot];
+            if (action == null) {
+                return;
+            }
+            ItemStack cursor = event.getCursor();
+            ClickType click = event.getClick();
+            if ((cursor != null && !cursor.getType().isAir())
+                    || (click != ClickType.LEFT && click != ClickType.RIGHT)) {
+                return;
+            }
+            HumanEntity viewer = event.getWhoClicked();
+            PlatformScheduler.runEntity(plugin, viewer, () -> {
+                if (menu.isOpenFor(viewer)) {
+                    action.accept(click);
+                }
+            });
+        }
+
+        @EventHandler(ignoreCancelled = false)
+        public void onDrag(InventoryDragEvent event) {
+            if (!(event.getInventory().getHolder() instanceof MenuView menu)) {
+                return;
+            }
+            if (menu.dragHandler != null) {
+                menu.dragHandler.accept(event);
+            } else {
+                event.setCancelled(true);
+            }
+        }
+
+        @EventHandler
+        public void onClose(InventoryCloseEvent event) {
+            if (event.getInventory().getHolder() instanceof MenuView menu && menu.closeHandler != null) {
+                menu.closeHandler.accept(event);
+            }
+        }
     }
 }

@@ -9,7 +9,6 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 
-import java.util.Base64;
 import java.util.ArrayList;
 import java.util.ConcurrentModificationException;
 import java.util.List;
@@ -60,7 +59,7 @@ public final class AdminMenus {
         }
         var kit = providers.kits().stream().filter(candidate -> candidate.id().equals(id)).findFirst().orElse(null);
         if (kit == null) {
-            player.sendMessage(plugin.messages().text("preview.unavailable"));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("preview.unavailable")));
             return;
         }
         var settings = MenuSettings.read(plugin);
@@ -188,7 +187,7 @@ public final class AdminMenus {
         }
         var provider = providers.provider(kit.provider());
         if (provider.isEmpty()) {
-            player.sendMessage(plugin.messages().text("admin.provider-offline"));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("admin.provider-offline")));
             return;
         }
         if (provider.get() instanceof EssentialsKitProvider essentials) {
@@ -197,15 +196,15 @@ public final class AdminMenus {
                 new EssentialsEditorMenu(plugin, player, editor, kit, styles, back).show(0);
             } catch (Exception | LinkageError exception) {
                 plugin.getLogger().log(Level.WARNING, "Could not open the editor for " + kit.id(), exception);
-                player.sendMessage(plugin.messages().text("admin.editor-failed"));
+                player.sendMessage(MenuView.colorize(plugin.messages().text("admin.editor-failed")));
             }
         } else if (kit.provider().equals("cmi")) {
             if (!player.hasPermission("cmi.command.kiteditor")) {
-                player.sendMessage(plugin.messages().text("admin.cmi-permission"));
+                player.sendMessage(MenuView.colorize(plugin.messages().text("admin.cmi-permission")));
                 return;
             }
             if (!player.performCommand("cmi:cmi kiteditor")) {
-                player.sendMessage(plugin.messages().text("admin.cmi-unavailable"));
+                player.sendMessage(MenuView.colorize(plugin.messages().text("admin.cmi-unavailable")));
             }
         }
     }
@@ -217,13 +216,13 @@ public final class AdminMenus {
     private void changeIcon(Player player, KitSummary kit, Runnable back, ClickType click) {
         var held = player.getInventory().getItemInMainHand();
         if (click == ClickType.LEFT && held.getType().isAir()) {
-            player.sendMessage(plugin.messages().text("admin.icon-required"));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("admin.icon-required")));
             return;
         }
         update(player, kit, back, section -> {
             section.set("icon-material", null);
-            section.set("icon-data", click == ClickType.RIGHT ? null
-                    : Base64.getEncoder().encodeToString(held.asOne().serializeAsBytes()));
+            section.set("icon-data", null);
+            section.set("icon-item", click == ClickType.RIGHT ? null : MenuView.single(held));
         });
     }
 
@@ -239,11 +238,11 @@ public final class AdminMenus {
             styles.update(kit, mutation);
             back.run();
         } catch (ConcurrentModificationException exception) {
-            player.sendMessage(plugin.messages().text("admin.card-conflict"));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("admin.card-conflict")));
             back.run();
         } catch (Exception exception) {
             plugin.getLogger().log(Level.WARNING, "Could not save preview " + kit.id(), exception);
-            player.sendMessage(plugin.messages().text("admin.save-failed"));
+            player.sendMessage(MenuView.colorize(plugin.messages().text("admin.save-failed")));
         }
     }
 
