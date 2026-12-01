@@ -5,7 +5,7 @@ KitPreview adds a browsable, read-only catalog for EssentialsX and CMI kits on P
 ## Installation
 
 1. Use Paper 1.21.11 with Java 21 and install [EssentialsX](https://github.com/EssentialsX/Essentials/releases) or [CMI and CMILib](https://www.zrips.net/cmi/).
-2. Put the KitPreview JAR in `plugins/` and start the server.
+2. Put the KitPreview JAR in `plugins/` and start the server. Paper downloads Inventory Framework from its Maven Central mirror on first startup and caches it in the server's `libraries/` directory.
 3. Run `/kp` in game. Use `/kp admin` to manage previews and kit contents.
 
 Both providers can run together. Each kit has a qualified ID such as `essentials:starter` or `cmi:starter`. The catalog shows both entries if they share the same name.
