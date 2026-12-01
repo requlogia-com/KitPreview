@@ -63,7 +63,7 @@ Set `menu.catalog-item-name`, `menu.catalog-item-lore`, and `menu.provider-label
 
 In `/kp admin`, select a kit and choose **Edit kit contents**. This also requires `kitpreview.edit.contents`.
 
-- **EssentialsX** supports `kits.yml` and separate files in `kits/`. Left-click a kit item to pick it up. Drag it to an empty slot or click an occupied slot to swap the items. Pick up an item from your inventory and drop it into a kit slot to copy it. Left-click copies the full stack, and right-click copies one item. Dropping onto an occupied kit slot replaces it. Select the `INVENTORY` preview layout to show the saved kit positions to players.
+- **EssentialsX** supports `kits.yml` and separate files in `kits/`. Left-click a kit item to pick it up. Drag it to an empty slot or click an occupied slot to swap the items. Pick up an item from your inventory and drop it into a kit slot to copy it. Left-click copies the full stack, and right-click copies one item. Dropping onto an occupied kit slot replaces it. Saving moved or copied slot positions automatically switches that kit's preview layout to `INVENTORY` so players see the saved slots (you can switch back to `GRID` in the kit's management menu at any time).
 - Right-click a kit item with an empty cursor to open its settings. Change its name or add a lore line in the anvil and apply it with the green button. Use `&` color codes in either field. Right-click the name or lore control to clear that field. The barrier removes the item from the draft.
 - Use the emerald to save the EssentialsX draft. Closing the editor or returning to the kit menu discards unsaved edits. Saving preserves the cooldown and command and money entries. Changes are refused if the kit is defined in multiple files or its item list changed since the editor opened.
 - **CMI** opens the native kit editor under the player's account. It also requires `cmi.command.kiteditor`. Select the kit in CMI to edit its items, armor, or other CMI settings. See [CMI kit editor documentation](https://www.zrips.net/cmi/kits/).
@@ -93,7 +93,7 @@ gui_menus:
 
 ## Build
 
-With JDK 21 and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.2.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
+With JDK 21 and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.3.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
 
 KitPreview source is available under the [MIT License](LICENSE). The bundled Inventory Framework license is included in the JAR.
 

@@ -23,6 +23,7 @@ public final class EssentialsKitEditor {
     private final Path source;
     private final List<String> original;
     private final List<String> draft;
+    private boolean slotsChanged;
 
     EssentialsKitEditor(IEssentials essentials, EssentialsKitProvider provider, String name) throws Exception {
         this.essentials = essentials;
@@ -37,6 +38,17 @@ public final class EssentialsKitEditor {
         }
         source = file.path();
         draft = new ArrayList<>(original);
+    }
+
+    EssentialsKitEditor(String currency, List<String> items) {
+        this.essentials = null;
+        this.provider = null;
+        this.name = "";
+        this.currency = currency;
+        this.root = null;
+        this.source = null;
+        this.original = List.copyOf(items);
+        this.draft = new ArrayList<>(items);
     }
 
     public List<EditableItem> items() {
@@ -77,6 +89,7 @@ public final class EssentialsKitEditor {
 
     public void copyTo(ItemStack item, int slot, EditableItem target) throws Exception {
         String line = "slot:" + slot + " " + encode(item);
+        slotsChanged = true;
         if (target == null) {
             draft.add(line);
         } else {
@@ -85,11 +98,23 @@ public final class EssentialsKitEditor {
     }
 
     public void position(int row, int slot) {
-        draft.set(row, EssentialsKitLine.parse(draft.get(row), currency).atSlot(slot));
+        var current = EssentialsKitLine.parse(draft.get(row), currency);
+        if (current.slot() != slot) {
+            slotsChanged = true;
+        }
+        draft.set(row, current.atSlot(slot));
     }
 
     public boolean changed() {
         return !draft.equals(original);
+    }
+
+    public boolean slotsChanged() {
+        return slotsChanged;
+    }
+
+    List<String> draftLines() {
+        return List.copyOf(draft);
     }
 
     public void save() throws Exception {

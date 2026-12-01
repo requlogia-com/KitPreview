@@ -26,4 +26,13 @@ class PreviewLayoutTest {
     void emptyKitHasOnePage() {
         assertEquals(List.of(List.of()), PreviewLayout.GRID.place(List.of(), List.of(0)));
     }
+
+    @Test
+    void inventoryPlacementRoundTripsEditorSlots() {
+        for (int menuSlot = 0; menuSlot <= 40; menuSlot++) {
+            int inventorySlot = PreviewLayout.inventorySlot(menuSlot);
+            var pages = PreviewLayout.INVENTORY.place(List.of(inventorySlot), MenuSettings.CONTENT_SLOTS);
+            assertEquals(List.of(new PreviewLayout.Placement(0, menuSlot)), pages.getFirst());
+        }
+    }
 }
