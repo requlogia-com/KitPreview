@@ -13,9 +13,12 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class EssentialsKitProvider implements KitProvider {
+    private static final Pattern VERSION = Pattern.compile("^(\\d+)\\.(\\d+)\\.\\d+(?:[-+].*)?$");
     private final IEssentials essentials;
 
     public EssentialsKitProvider(IEssentials essentials) {
@@ -59,7 +62,20 @@ public final class EssentialsKitProvider implements KitProvider {
     }
 
     public EssentialsKitEditor editor(KitSummary kit) throws Exception {
+        if (!supportsSlotEditing()) {
+            throw new IllegalStateException("EssentialsX 2.22.0 or later is required for slot editing");
+        }
         return new EssentialsKitEditor(essentials, this, kit.name());
+    }
+
+    public boolean supportsSlotEditing() {
+        Matcher version = VERSION.matcher(essentials.getDescription().getVersion());
+        if (!version.matches()) {
+            return false;
+        }
+        int major = Integer.parseInt(version.group(1));
+        int minor = Integer.parseInt(version.group(2));
+        return major > 2 || (major == 2 && minor >= 22);
     }
 
     ItemStack decode(String line) throws Exception {

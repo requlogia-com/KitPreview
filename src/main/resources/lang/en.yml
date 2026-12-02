@@ -51,6 +51,7 @@ admin:
   back: '&eBack to management'
   provider-offline: 'The kit provider is unavailable.'
   editor-failed: 'The kit editor could not be opened. Check the server log.'
+  essentials-upgrade: 'Update to EssentialsX 2.22.0 or later to edit kit contents.'
   cmi-permission: 'You need cmi.command.kiteditor to open the CMI kit editor.'
   cmi-unavailable: 'The CMI kit editor command is unavailable.'
   icon-required: 'Hold the item you want to use as the catalog icon.'

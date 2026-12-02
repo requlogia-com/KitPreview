@@ -181,24 +181,22 @@ public final class MenuView implements InventoryHolder {
                 return;
             }
             MenuView menu = (MenuView) event.getInventory().getHolder();
-            if (menu.clickHandler != null) {
-                menu.clickHandler.accept(event);
+            int slot = event.getRawSlot();
+            Consumer<ClickType> action = slot >= 0 && slot < menu.actions.length ? menu.actions[slot] : null;
+            ClickType click = event.getClick();
+            if (action == null || !Materials.isAir(event.getCursor())
+                    || (click != ClickType.LEFT && click != ClickType.RIGHT)) {
+                if (menu.clickHandler != null) {
+                    menu.clickHandler.accept(event);
+                } else {
+                    event.setCancelled(true);
+                }
+                return;
+            }
+            if (event.isCancelled()) {
                 return;
             }
             event.setCancelled(true);
-            int slot = event.getRawSlot();
-            if (slot < 0 || slot >= menu.actions.length) {
-                return;
-            }
-            Consumer<ClickType> action = menu.actions[slot];
-            if (action == null) {
-                return;
-            }
-            ItemStack cursor = event.getCursor();
-            ClickType click = event.getClick();
-            if (!Materials.isAir(cursor) || (click != ClickType.LEFT && click != ClickType.RIGHT)) {
-                return;
-            }
             HumanEntity viewer = event.getWhoClicked();
             PlatformScheduler.runEntity(plugin, viewer, () -> {
                 if (menu.isOpenFor(viewer)) {

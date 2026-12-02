@@ -198,6 +198,10 @@ public final class AdminMenus {
         }
         if (provider.get() instanceof EssentialsKitProvider) {
             EssentialsKitProvider essentials = (EssentialsKitProvider) provider.get();
+            if (!essentials.supportsSlotEditing()) {
+                player.sendMessage(MenuView.colorize(plugin.messages().text("admin.essentials-upgrade")));
+                return;
+            }
             try {
                 EssentialsKitEditor editor = essentials.editor(kit);
                 new EssentialsEditorMenu(plugin, player, editor, kit, styles, back).show(0);

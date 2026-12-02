@@ -61,7 +61,7 @@ Set `menu.catalog-item-name`, `menu.catalog-item-lore`, and `menu.provider-label
 
 ## Edit kit contents
 
-In `/kp admin`, select a kit and choose **Edit kit contents**. This also requires `kitpreview.edit.contents`.
+In `/kp admin`, select a kit and choose **Edit kit contents**. This also requires `kitpreview.edit.contents`. EssentialsX contents editing requires EssentialsX 2.22.0 or later, which understands the slot positions written by the editor.
 
 - **EssentialsX** supports `kits.yml` and separate files in `kits/`. Left-click a kit item to pick it up. Drag it to an empty slot or click an occupied slot to swap the items. Pick up an item from your inventory and drop it into a kit slot to copy it. Left-click copies the full stack, and right-click copies one item. Dropping onto an occupied kit slot replaces it. Saving moved or copied slot positions automatically switches that kit's preview layout to `INVENTORY` so players see the saved slots (you can switch back to `GRID` in the kit's management menu at any time).
 - Right-click a kit item with an empty cursor to open its settings. Change its name or add a lore line in the anvil and apply it with the green button. Use `&` color codes in either field. Right-click the name or lore control to clear that field. The barrier removes the item from the draft.
@@ -93,7 +93,7 @@ gui_menus:
 
 ## Build
 
-With JDK 8+ and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.5.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
+With JDK 8+ and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.6.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
 
 KitPreview source is available under the [MIT License](LICENSE).
 

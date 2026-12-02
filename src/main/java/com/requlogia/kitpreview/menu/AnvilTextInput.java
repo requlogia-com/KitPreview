@@ -78,9 +78,12 @@ public final class AnvilTextInput {
 
     private static boolean tryOpenAnvil(AnvilBridge bridge, KitPreviewPlugin plugin, Player player, String title, String initial,
                                         BooleanSupplier allowed, Consumer<String> apply, Runnable cancel) {
+        Inventory top = null;
+        AnvilSession session = null;
+        boolean opened = false;
         try {
             InventoryView view = bridge.open(player, MenuView.colorize(title));
-            Inventory top = InventoryViews.topInventory(view);
+            top = InventoryViews.topInventory(view);
             if (top == null) {
                 return false;
             }
@@ -90,15 +93,21 @@ public final class AnvilTextInput {
             }
             ItemStack back = MenuView.icon(Material.COMPASS, plugin.messages().text("navigation.back"));
             ItemStack applyItem = MenuView.icon(Materials.stack("LIME_DYE"), plugin.messages().text("editor.apply"));
+            session = new AnvilSession(view, allowed, apply, cancel, applyItem);
+            ANVIL_SESSIONS.put(top, session);
             top.setItem(0, paper);
             top.setItem(1, back);
             top.setItem(2, applyItem);
             bridge.setRepairCost(view, 0);
-            ANVIL_SESSIONS.put(top, new AnvilSession(view, allowed, apply, cancel, applyItem));
             bridge.show(player, view);
-            return true;
+            opened = top.equals(InventoryViews.topInventory(player.getOpenInventory()));
+            return opened;
         } catch (RuntimeException | LinkageError exception) {
             return false;
+        } finally {
+            if (!opened && session != null && ANVIL_SESSIONS.remove(top, session)) {
+                top.clear();
+            }
         }
     }
 
@@ -193,7 +202,11 @@ public final class AnvilTextInput {
 
         @EventHandler
         public void onClose(InventoryCloseEvent event) {
-            ANVIL_SESSIONS.remove(event.getInventory());
+            Inventory inventory = event.getInventory();
+            if (ANVIL_SESSIONS.remove(inventory) != null) {
+                // Native anvils return their input items to the player after this event.
+                inventory.clear();
+            }
         }
 
         @SuppressWarnings("deprecation")
@@ -268,7 +281,7 @@ public final class AnvilTextInput {
                 Class<?> anvilViewClass = Class.forName("org.bukkit.inventory.view.AnvilView");
                 Class<? extends Event> prepareClass = (Class<? extends Event>) Class.forName("org.bukkit.event.inventory.PrepareAnvilEvent");
                 Object anvil = menuTypeClass.getField("ANVIL").get(null);
-                Class<?> typedClass = anvil.getClass();
+                Class<?> typedClass = Class.forName("org.bukkit.inventory.MenuType$Typed");
                 Method createString = findMethod(typedClass, "create", HumanEntity.class, String.class);
                 Method builderMethod = findMethod(typedClass, "builder");
                 Method checkReachable = null;

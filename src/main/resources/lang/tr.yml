@@ -51,6 +51,7 @@ admin:
   back: '&eYönetim listesine dön'
   provider-offline: 'Kit sağlayıcısına ulaşılamıyor.'
   editor-failed: 'Kit düzenleyicisi açılamadı. Sunucu günlüğünü kontrol et.'
+  essentials-upgrade: 'Kit içeriğini düzenlemek için EssentialsX 2.22.0 veya üzeri gerekiyor.'
   cmi-permission: 'CMI kit düzenleyicisi için cmi.command.kiteditor yetkisi gerekiyor.'
   cmi-unavailable: 'CMI kit düzenleme komutu bulunamadı.'
   icon-required: 'Katalog simgesi olarak kullanacağın eşyayı eline al.'
