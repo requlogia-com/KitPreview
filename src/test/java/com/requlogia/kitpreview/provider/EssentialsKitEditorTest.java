@@ -78,15 +78,15 @@ class EssentialsKitEditorTest {
     void extraSlotsSaveOnlyPreviewPositionsAndIgnoreStaleMetadata() {
         EssentialsKitEditor editor = new EssentialsKitEditor("$", Arrays.asList("/say hello", "diamond_sword 1"));
 
-        editor.position(1, 41);
+        editor.position(1, 53);
         assertTrue(editor.changed());
         assertTrue(editor.slotsChanged());
         assertEquals(Arrays.asList("/say hello", "diamond_sword 1"), editor.draftLines());
-        assertEquals(Collections.singletonMap(1, 41),
+        assertEquals(Collections.singletonMap(1, 53),
                 EssentialsPreviewSlots.decode(editor.extraSlots(), editor.draftLines()));
 
         editor.remove(0);
-        assertEquals(Collections.singletonMap(0, 41),
+        assertEquals(Collections.singletonMap(0, 53),
                 EssentialsPreviewSlots.decode(editor.extraSlots(), editor.draftLines()));
         assertTrue(EssentialsPreviewSlots.decode(editor.extraSlots(), Collections.singletonList("apple 1")).isEmpty());
     }

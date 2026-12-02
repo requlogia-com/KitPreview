@@ -204,7 +204,7 @@ public final class AdminMenus {
             }
             try {
                 EssentialsKitEditor editor = essentials.editor(kit);
-                new EssentialsEditorMenu(plugin, player, editor, kit, styles, back).show(0);
+                new EssentialsEditorMenu(plugin, player, editor, kit, styles, back).open();
             } catch (Exception | LinkageError exception) {
                 plugin.getLogger().log(Level.WARNING, "Could not open the editor for " + kit.id(), exception);
                 player.sendMessage(MenuView.colorize(plugin.messages().text("admin.editor-failed")));

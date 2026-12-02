@@ -36,9 +36,11 @@ KitPreview targets the Bukkit API from Minecraft 1.8.8 onward. Server and provid
 | Layout | Placement |
 | --- | --- |
 | `GRID` | Items fill `menu.grid-slots` in the order given and continue on the next page when needed. |
-| `INVENTORY` | The first page shows storage in slots 0–26, hotbar in 27–35, armor in 36–39, and offhand in 40. Slots 41–44 can be filled in the EssentialsX editor for the preview. EssentialsX gives those items using its regular inventory placement. Items without positions fill available storage and continue on additional pages. |
+| `INVENTORY` | The first page shows storage in slots 0–26, hotbar in 27–35, armor in 36–39, and offhand in 40. Slots 41–53 can be filled in the EssentialsX editor for the preview. EssentialsX gives those items using its regular inventory placement. Items without positions fill available storage and continue on additional pages. |
 
-`menu.catalog-slots` and `menu.grid-slots` accept an ordered list of slots from 0 to 44. An empty list uses all 45 slots. The last row holds navigation. Use `AIR` as the footer material to leave empty footer slots unfilled.
+`menu.catalog-slots` accepts slots 0–44, and `menu.grid-slots` accepts slots 0–53. An empty list uses every available cell in order. Catalogs and settings menus use `menu.footer` for their bottom row. Use `AIR` to leave their empty footer cells unfilled.
+
+Kit previews use all six rows for items. Shift-right-click any kit cell with an empty cursor to open page navigation or return to the catalog.
 
 `plugins/KitPreview/previews.yml` can override a kit's display name, preview window title, catalog card, icon material, layout, and visibility. Keys use the provider ID and original kit name.
 
@@ -67,10 +69,10 @@ Set `menu.catalog-item-name`, `menu.catalog-item-lore`, and `menu.provider-label
 
 In `/kp admin`, select a kit and choose **Edit kit contents**. This also requires `kitpreview.edit.contents`. EssentialsX contents editing requires EssentialsX 2.22.0 or later, which understands the slot positions written by the editor.
 
-- **EssentialsX** supports `kits.yml` and separate files in `kits/`. Left-click a kit item to pick it up. Drag it to an empty slot or click an occupied slot to swap the items. Pick up an item from your inventory and drop it into a kit slot to copy it. Left-click copies the full stack, and right-click copies one item. Dropping onto an occupied kit slot replaces it. Saving moved or copied slot positions automatically switches that kit's preview layout to `INVENTORY` so players see the saved slots (you can switch back to `GRID` in the kit's management menu at any time).
+- **EssentialsX** supports `kits.yml` and separate files in `kits/`. Left-click a kit item to pick it up. Drag it to an empty slot or click an occupied slot to swap the items. Right-click a kit cell while carrying the selected item to cancel the move. Pick up an item from your inventory and drop it into a kit slot to copy it. Left-click copies the full stack, and right-click copies one item. Dropping onto an occupied kit slot replaces it. Saving moved or copied slot positions automatically switches that kit's preview layout to `INVENTORY` so players see the saved slots (you can switch back to `GRID` in the kit's management menu at any time).
 - Right-click a kit item with an empty cursor to open its settings. Enter the name or lore in the anvil, then use the green button to apply it. Servers without the native anvil API prompt for the same text in chat. Use `&` color codes in either field. Right-click the name or lore control to clear that field. The barrier removes the item from the draft.
 - Item copies and metadata edits use the EssentialsX item format available on the server. When only the text format is available, edits are accepted if EssentialsX can read back the complete item.
-- Use the emerald to save the EssentialsX draft. Closing the editor or returning to the kit menu discards unsaved edits. Saving preserves the cooldown and command and money entries. Changes are refused if the kit is defined in multiple files or its item list changed since the editor opened.
+- Shift-right-click a kit cell to open the editor controls. Use the emerald to save the draft, the chest to resume, or the compass to discard it and return to the kit menu. The same menu holds the page arrows. Opening it with a kit item selected cancels the selection and keeps the draft. Closing the editor or its controls discards unsaved edits. Saving preserves the cooldown and command and money entries. Changes are refused if the kit is defined in multiple files or its item list changed since the editor opened.
 - **CMI** opens the native kit editor under the player's account. It also requires `cmi.command.kiteditor`. Select the kit in CMI to edit its items, armor, or other CMI settings. See [CMI kit editor documentation](https://www.zrips.net/cmi/kits/).
 
 ## Language
@@ -98,7 +100,7 @@ gui_menus:
 
 ## Build
 
-With JDK 8+ and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.9.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
+With JDK 8+ and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.10.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
 
 ## Compatibility checks
 

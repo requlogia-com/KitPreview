@@ -10,6 +10,9 @@ preview:
 
 navigation:
   back: '&eGeri'
+  controls-title: '&8Önizleme kontrolleri'
+  controls-hint: '&7Önizleme kontrollerini açmak için bir kit slotuna Shift ile sağ tıkla.'
+  resume: '&eKite dön'
   previous: '&eÖnceki sayfa'
   next: '&eSonraki sayfa'
   page: '&7Sayfa {0} / {1}'
@@ -62,10 +65,10 @@ admin:
 
 editor:
   title: '&8Eşyaları düzenle &7| &f{0}'
-  selected: '&eEşya seçildi'
-  place: '&7Bir hedefe tıkla veya buradan iptal et'
+  controls-title: '&8Kit düzenleme kontrolleri'
+  controls-hint: '&7Kaydetmek, sayfa değiştirmek veya çıkmak için bir kit slotuna Shift ile sağ tıkla.'
   help: '&eKiti düzenle'
-  help-move: '&7Kit eşyasını alıp hedef slota bırak'
+  help-move: '&7Kit eşyasını alıp hedef slota bırak. Taşımayı iptal etmek için sağ tıkla.'
   help-details: '&7Ad, lore ve silme için eşyaya sağ tıkla'
   help-copy: '&7Kopyalamak için alttan bir eşya al ve kit slotuna bırak'
   discard: '&7Kaydedilmemiş değişiklikleri iptal eder'

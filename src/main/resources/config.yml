@@ -14,9 +14,10 @@ menu:
   provider-labels:
     essentials: EssentialsX
     cmi: CMI
+  # Footer material for catalogs and settings menus. Use AIR to leave it empty.
   footer: GRAY_STAINED_GLASS_PANE
   # GRID follows grid-slots. INVENTORY shows storage, hotbar, armor and offhand.
   layout: GRID
-  # An empty list uses slots 0-44. A custom list is read in the order entered.
+  # An empty list uses all available cells: 0-44 for the catalog and 0-53 for previews.
   catalog-slots: []
   grid-slots: []

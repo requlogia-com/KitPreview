@@ -12,7 +12,7 @@ import java.util.Map;
 
 final class EssentialsPreviewSlots {
     static final String KEY = "kitpreview-extra-slots";
-    private static final int LAST_PREVIEW_SLOT = 44;
+    private static final int LAST_PREVIEW_SLOT = 53;
 
     private EssentialsPreviewSlots() {
     }

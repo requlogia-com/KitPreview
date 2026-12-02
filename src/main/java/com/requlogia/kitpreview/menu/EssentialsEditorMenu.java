@@ -2,6 +2,7 @@ package com.requlogia.kitpreview.menu;
 
 import com.requlogia.kitpreview.KitPreviewPlugin;
 import com.requlogia.kitpreview.PlatformScheduler;
+import com.requlogia.kitpreview.config.Messages;
 import com.requlogia.kitpreview.provider.EssentialsKitEditor;
 import com.requlogia.kitpreview.provider.EssentialsKitEditor.EditableItem;
 import com.requlogia.kitpreview.provider.KitSummary;
@@ -42,7 +43,15 @@ final class EssentialsEditorMenu {
         this.back = back;
     }
 
-    void show(int requestedPage) {
+    void open() {
+        show(0, true);
+    }
+
+    private void show(int requestedPage) {
+        show(requestedPage, false);
+    }
+
+    private void show(int requestedPage, boolean announce) {
         if (!AdminMenus.canEditContents(player)) {
             return;
         }
@@ -53,47 +62,72 @@ final class EssentialsEditorMenu {
         int page = MenuView.clamp(requestedPage, 0, pages.size() - 1);
         MenuView view = new MenuView(plugin, plugin.messages().text("editor.title", kit.name()));
         EditableItem[] rows = new EditableItem[MenuSettings.CONTENT_SLOTS.size()];
+        int selectedSlot = -1;
         for (PreviewLayout.Placement placement : pages.get(page)) {
             EditableItem entry = items.get(placement.item());
-            rows[placement.menuSlot()] = entry;
-            view.put(placement.menuSlot(), editorIcon(entry));
+            int slot = placement.menuSlot();
+            rows[slot] = entry;
+            view.put(slot, editorIcon(entry));
+            if (picked != null && picked.row() == entry.row()) {
+                selectedSlot = slot;
+            }
         }
-        view.editClicks(event -> click(event, rows, page), event -> drag(event, rows, page),
+        Runnable controls = () -> showControls(page, pages.size());
+        view.openControlsOnShiftRight(controls);
+        view.editClicks(event -> click(event, rows, page, controls), event -> drag(event, rows, page),
                 event -> clearCursor(plugin, event.getView()));
-        if (picked != null) {
-            view.put(46, MenuView.label(editorIcon(picked), plugin.messages().text("editor.selected"), plugin.messages().text("editor.place")),
-                    click -> {
-                        picked = null;
-                        show(page);
-                    });
-        }
-        view.put(48, MenuView.icon(Material.BOOK, plugin.messages().text("editor.help"), plugin.messages().text("editor.help-move"),
-                plugin.messages().text("editor.help-details"),
-                plugin.messages().text("editor.help-copy")));
-        view.put(49, MenuView.icon(Material.COMPASS, plugin.messages().text("navigation.back"), plugin.messages().text("editor.discard")), click -> back.run());
-        ItemStack saveIcon = draft.changed() ? new ItemStack(Material.EMERALD) : Materials.stack("GRAY_DYE");
-        view.put(52, MenuView.icon(saveIcon,
-                draft.changed() ? plugin.messages().text("editor.save") : plugin.messages().text("editor.no-changes")), click -> save());
-        PreviewMenus.controls(view, plugin.messages(), page, pages.size(), this::show);
-        view.footer(MenuSettings.read(plugin).footer());
         view.show(player);
-        if (picked != null && view.isOpenFor(player)) {
+        if (!view.isOpenFor(player)) {
+            return;
+        }
+        if (announce) {
+            player.sendMessage(MenuView.colorize(plugin.messages().text("editor.controls-hint")));
+        }
+        if (picked != null) {
             ItemStack cursor = MenuView.single(editorIcon(picked));
             EditorCursorTag.mark(plugin, cursor);
             if (EditorCursorTag.isMarked(plugin, cursor)) {
+                if (selectedSlot >= 0) {
+                    view.getInventory().clear(selectedSlot);
+                }
                 player.setItemOnCursor(cursor);
             }
         }
     }
 
-    private void click(InventoryClickEvent event, EditableItem[] rows, int page) {
+    private void showControls(int page, int count) {
+        if (!AdminMenus.canEditContents(player)) {
+            return;
+        }
+        Messages messages = plugin.messages();
+        MenuView view = new MenuView(plugin, messages.text("editor.controls-title"), 27);
+        view.put(4, MenuView.icon(Material.BOOK, messages.text("editor.help"), messages.text("editor.help-move"),
+                messages.text("editor.help-details"), messages.text("editor.help-copy")));
+        boolean changed = draft.changed();
+        ItemStack saveIcon = changed ? new ItemStack(Material.EMERALD) : Materials.stack("GRAY_DYE");
+        view.put(10, MenuView.icon(saveIcon, messages.text(changed ? "editor.save" : "editor.no-changes")), click -> save());
+        view.put(13, MenuView.icon(Material.CHEST, messages.text("navigation.resume")), click -> show(page));
+        view.put(16, MenuView.icon(Material.COMPASS, messages.text("navigation.back"), messages.text("editor.discard")), click -> back.run());
+        PreviewMenus.controls(view, messages, page, count, this::show, 18);
+        view.show(player);
+        if (view.isOpenFor(player)) {
+            picked = null;
+        }
+    }
+
+    private void click(InventoryClickEvent event, EditableItem[] rows, int page, Runnable controls) {
         int slot = event.getRawSlot();
         if (EditorCursorTag.isMarked(plugin, event.getCursor())) {
             boolean wasCancelled = event.isCancelled();
             event.setCancelled(true);
-            if (!wasCancelled && event.getClick() == ClickType.LEFT && page == 0 && slot >= 0 && slot < rows.length) {
+            if (wasCancelled || slot < 0 || slot >= rows.length) {
+                return;
+            }
+            if (event.getClick() == ClickType.LEFT && page == 0) {
                 editNextTick(event.getView(), () -> place(rows, slot, page));
-            } else if (!wasCancelled && slot == 46 && (event.getClick() == ClickType.LEFT || event.getClick() == ClickType.RIGHT)) {
+            } else if (event.getClick() == ClickType.SHIFT_RIGHT) {
+                editNextTick(event.getView(), controls);
+            } else if (event.getClick() == ClickType.RIGHT) {
                 editNextTick(event.getView(), () -> {
                     picked = null;
                     show(page);
@@ -101,7 +135,7 @@ final class EssentialsEditorMenu {
             }
             return;
         }
-        if (slot >= 54) {
+        if (slot >= rows.length) {
             if (event.isShiftClick() || event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
                 event.setCancelled(true);
             }
@@ -127,12 +161,11 @@ final class EssentialsEditorMenu {
     }
 
     private void drag(InventoryDragEvent event, EditableItem[] rows, int page) {
-        List<Integer> destinations = event.getRawSlots().stream().filter(slot -> slot < 54).collect(Collectors.toList());
+        List<Integer> destinations = event.getRawSlots().stream().filter(slot -> slot < rows.length).collect(Collectors.toList());
         if (EditorCursorTag.isMarked(plugin, event.getOldCursor())) {
             boolean wasCancelled = event.isCancelled();
             event.setCancelled(true);
-            if (!wasCancelled && page == 0 && event.getRawSlots().size() == 1 && destinations.size() == 1
-                    && destinations.get(0) < rows.length) {
+            if (!wasCancelled && page == 0 && event.getRawSlots().size() == 1 && destinations.size() == 1) {
                 int targetSlot = destinations.get(0);
                 editNextTick(event.getView(), () -> place(rows, targetSlot, page));
             }
@@ -143,7 +176,7 @@ final class EssentialsEditorMenu {
         }
         boolean wasCancelled = event.isCancelled();
         event.setCancelled(true);
-        if (!wasCancelled && page == 0 && destinations.size() == 1 && destinations.get(0) < rows.length) {
+        if (!wasCancelled && page == 0 && destinations.size() == 1) {
             int slot = destinations.get(0);
             ItemStack stack = event.getNewItems().get(slot).clone();
             editNextTick(event.getView(), () -> copy(stack, slot, rows));

@@ -12,7 +12,8 @@ import java.util.stream.IntStream;
 
 final class MenuSettings {
     static final List<Integer> CONTENT_SLOTS = Collections.unmodifiableList(
-            IntStream.range(0, 45).boxed().collect(Collectors.toList()));
+            IntStream.range(0, MenuView.FULL_SIZE).boxed().collect(Collectors.toList()));
+    private static final List<Integer> CATALOG_SLOTS = CONTENT_SLOTS.subList(0, 45);
 
     private final String catalogTitle;
     private final String previewTitle;
@@ -68,8 +69,8 @@ final class MenuSettings {
                 title(config, "menu.preview-title", "&8Kit &7| &f{kit}", plugin.messages().text("preview.title")),
                 item(config.getString("menu.catalog-icon"), new ItemStack(Material.CHEST), false),
                 item(config.getString("menu.footer"), Materials.stack("GRAY_STAINED_GLASS_PANE"), true),
-                slots(config.getIntegerList("menu.catalog-slots")),
-                slots(config.getIntegerList("menu.grid-slots")),
+                slots(config.getIntegerList("menu.catalog-slots"), CATALOG_SLOTS),
+                slots(config.getIntegerList("menu.grid-slots"), CONTENT_SLOTS),
                 PreviewLayout.parse(config.getString("menu.layout"), PreviewLayout.GRID));
     }
 
@@ -82,8 +83,8 @@ final class MenuSettings {
         return Materials.resolveConfigured(name, fallback, allowAir);
     }
 
-    private static List<Integer> slots(List<Integer> configured) {
-        List<Integer> valid = configured.stream().filter(CONTENT_SLOTS::contains).distinct().collect(Collectors.toList());
-        return valid.isEmpty() ? CONTENT_SLOTS : valid;
+    private static List<Integer> slots(List<Integer> configured, List<Integer> available) {
+        List<Integer> valid = configured.stream().filter(available::contains).distinct().collect(Collectors.toList());
+        return valid.isEmpty() ? available : valid;
     }
 }

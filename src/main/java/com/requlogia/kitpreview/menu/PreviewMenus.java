@@ -11,6 +11,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.IntConsumer;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
 
@@ -65,14 +66,14 @@ public final class PreviewMenus {
     }
 
     public void preview(Player player, String id, int requestedPage, int catalogPage) {
-        showPreview(player, id, requestedPage, false, () -> catalog(player, catalogPage));
+        showPreview(player, id, requestedPage, false, () -> catalog(player, catalogPage), true);
     }
 
     void adminPreview(Player player, String id, int requestedPage, Runnable back) {
-        showPreview(player, id, requestedPage, true, back);
+        showPreview(player, id, requestedPage, true, back, true);
     }
 
-    private void showPreview(Player player, String id, int requestedPage, boolean admin, Runnable back) {
+    private void showPreview(Player player, String id, int requestedPage, boolean admin, Runnable back, boolean announce) {
         if (!player.hasPermission(admin ? "kitpreview.admin" : "kitpreview.use")) {
             return;
         }
@@ -100,27 +101,43 @@ public final class PreviewMenus {
         for (PreviewLayout.Placement placement : pages.get(page)) {
             view.put(placement.menuSlot(), contents.items().get(placement.item()).item());
         }
-        if (contents.items().isEmpty()) {
-            view.put(22, MenuView.icon(Material.BARRIER, plugin.messages().text("preview.empty-items")));
+        view.openControlsOnShiftRight(() -> showControls(player, page, pages.size(),
+                next -> showPreview(player, id, next, admin, back, false), back));
+        view.show(player);
+        if (announce && view.isOpenFor(player)) {
+            Messages messages = plugin.messages();
+            player.sendMessage(MenuView.colorize(messages.text("navigation.controls-hint")));
+            if (contents.items().isEmpty()) {
+                player.sendMessage(MenuView.colorize(messages.text("preview.empty-items")));
+            }
+            if (contents.unreadable() > 0) {
+                player.sendMessage(MenuView.colorize(messages.text("preview.unreadable", contents.unreadable())));
+            }
         }
-        if (contents.unreadable() > 0) {
-            view.put(51, MenuView.icon(Material.PAPER, plugin.messages().text("preview.unreadable", contents.unreadable())));
-        }
-        view.put(49, MenuView.icon(Material.COMPASS, plugin.messages().text("navigation.back")), click -> back.run());
-        controls(view, plugin.messages(), page, pages.size(), next -> showPreview(player, id, next, admin, back));
-        view.footer(settings.footer());
+    }
+
+    private void showControls(Player player, int page, int count, IntConsumer show, Runnable back) {
+        Messages messages = plugin.messages();
+        MenuView view = new MenuView(plugin, messages.text("navigation.controls-title"), 27);
+        view.put(13, MenuView.icon(Material.CHEST, messages.text("navigation.resume")), click -> show.accept(page));
+        view.put(16, MenuView.icon(Material.COMPASS, messages.text("navigation.back")), click -> back.run());
+        controls(view, messages, page, count, show, 18);
         view.show(player);
     }
 
-    static void controls(MenuView view, Messages messages, int page, int count, java.util.function.IntConsumer show) {
+    static void controls(MenuView view, Messages messages, int page, int count, IntConsumer show) {
+        controls(view, messages, page, count, show, 45);
+    }
+
+    static void controls(MenuView view, Messages messages, int page, int count, IntConsumer show, int row) {
         if (page > 0) {
-            view.put(45, MenuView.icon(Material.ARROW, messages.text("navigation.previous")), click -> show.accept(page - 1));
+            view.put(row, MenuView.icon(Material.ARROW, messages.text("navigation.previous")), click -> show.accept(page - 1));
         }
         if (page + 1 < count) {
-            view.put(53, MenuView.icon(Material.ARROW, messages.text("navigation.next")), click -> show.accept(page + 1));
+            view.put(row + 8, MenuView.icon(Material.ARROW, messages.text("navigation.next")), click -> show.accept(page + 1));
         }
         if (count > 1) {
-            view.put(47, MenuView.icon(Material.MAP, messages.text("navigation.page", page + 1, count)));
+            view.put(row + 2, MenuView.icon(Material.MAP, messages.text("navigation.page", page + 1, count)));
         }
     }
 

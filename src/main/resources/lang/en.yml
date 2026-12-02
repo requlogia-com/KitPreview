@@ -10,6 +10,9 @@ preview:
 
 navigation:
   back: '&eBack'
+  controls-title: '&8Preview controls'
+  controls-hint: '&7Shift-right-click a kit slot to open preview controls.'
+  resume: '&eReturn to the kit'
   previous: '&ePrevious page'
   next: '&eNext page'
   page: '&7Page {0} / {1}'
@@ -62,10 +65,10 @@ admin:
 
 editor:
   title: '&8Edit items &7| &f{0}'
-  selected: '&eItem selected'
-  place: '&7Click a destination or click here to cancel'
+  controls-title: '&8Kit editor controls'
+  controls-hint: '&7Shift-right-click a kit slot to save, change pages, or exit.'
   help: '&eEdit kit'
-  help-move: '&7Pick up a kit item and drop it into its destination'
+  help-move: '&7Pick up a kit item and drop it into its destination. Right-click to cancel a move.'
   help-details: '&7Right-click a kit item for name, lore and removal'
   help-copy: '&7Pick up a stack below and drop it into a kit slot to copy it'
   discard: '&7Discards changes in this draft'

@@ -10,6 +10,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PreviewLayoutTest {
     @Test
+    void gridUsesAllSixRowsBeforeStartingAnotherPage() {
+        List<List<PreviewLayout.Placement>> pages = PreviewLayout.GRID.place(
+                Collections.nCopies(55, -1), MenuSettings.CONTENT_SLOTS);
+
+        assertEquals(2, pages.size());
+        assertEquals(54, pages.get(0).size());
+        assertEquals(new PreviewLayout.Placement(53, 53), pages.get(0).get(53));
+        assertEquals(Collections.singletonList(new PreviewLayout.Placement(54, 0)), pages.get(1));
+    }
+
+    @Test
     void gridFollowsConfiguredOrderAndPaginates() {
         List<List<PreviewLayout.Placement>> pages = PreviewLayout.GRID.place(Arrays.asList(39, -1, 8), Arrays.asList(4, 2));
         assertEquals(Arrays.asList(new PreviewLayout.Placement(0, 4), new PreviewLayout.Placement(1, 2)), pages.get(0));
@@ -38,7 +49,7 @@ class PreviewLayoutTest {
 
     @Test
     void inventoryPlacementRoundTripsEditorSlots() {
-        for (int menuSlot = 0; menuSlot < 45; menuSlot++) {
+        for (int menuSlot = 0; menuSlot < 54; menuSlot++) {
             int inventorySlot = PreviewLayout.inventorySlot(menuSlot);
             List<List<PreviewLayout.Placement>> pages = PreviewLayout.INVENTORY.place(
                     Collections.singletonList(inventorySlot), MenuSettings.CONTENT_SLOTS);

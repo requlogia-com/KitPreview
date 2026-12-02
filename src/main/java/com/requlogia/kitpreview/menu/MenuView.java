@@ -25,17 +25,25 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class MenuView implements InventoryHolder {
+    static final int FULL_SIZE = 54;
     private static final Pattern HEX_COLOR = Pattern.compile("&#([0-9a-fA-F]{6})");
     private final Inventory inventory;
-    @SuppressWarnings("unchecked")
-    private final Consumer<ClickType>[] actions = new Consumer[54];
-    private final boolean[] occupied = new boolean[54];
+    private final Consumer<ClickType>[] actions;
+    private final boolean[] occupied;
+    private Runnable controls;
     private Consumer<InventoryClickEvent> clickHandler;
     private Consumer<InventoryDragEvent> dragHandler;
     private Consumer<InventoryCloseEvent> closeHandler;
 
     MenuView(Plugin plugin, String title) {
-        this.inventory = plugin.getServer().createInventory(this, 54, colorize(title));
+        this(plugin, title, FULL_SIZE);
+    }
+
+    @SuppressWarnings("unchecked")
+    MenuView(Plugin plugin, String title, int size) {
+        inventory = plugin.getServer().createInventory(this, size, colorize(title));
+        actions = new Consumer[size];
+        occupied = new boolean[size];
     }
 
     public static Listener listener(Plugin plugin) {
@@ -83,6 +91,22 @@ public final class MenuView implements InventoryHolder {
         this.closeHandler = close;
     }
 
+    void openControlsOnShiftRight(Runnable controls) {
+        this.controls = controls;
+    }
+
+    private Runnable clickAction(int slot, ClickType click) {
+        if (slot < 0 || slot >= actions.length) {
+            return null;
+        }
+        if (click == ClickType.SHIFT_RIGHT) {
+            return controls;
+        }
+        Consumer<ClickType> action = actions[slot];
+        return action != null && (click == ClickType.LEFT || click == ClickType.RIGHT)
+                ? () -> action.accept(click) : null;
+    }
+
     void put(int slot, ItemStack item, Consumer<ClickType> action) {
         occupied[slot] = true;
         actions[slot] = action;
@@ -91,7 +115,7 @@ public final class MenuView implements InventoryHolder {
 
     void footer(ItemStack item) {
         if (!Materials.isAir(item)) {
-            for (int slot = 45; slot < 54; slot++) {
+            for (int slot = 45; slot < occupied.length; slot++) {
                 if (!occupied[slot]) {
                     put(slot, label(item.clone(), " "));
                 }
@@ -181,11 +205,8 @@ public final class MenuView implements InventoryHolder {
                 return;
             }
             MenuView menu = (MenuView) event.getInventory().getHolder();
-            int slot = event.getRawSlot();
-            Consumer<ClickType> action = slot >= 0 && slot < menu.actions.length ? menu.actions[slot] : null;
-            ClickType click = event.getClick();
-            if (action == null || !Materials.isAir(event.getCursor())
-                    || (click != ClickType.LEFT && click != ClickType.RIGHT)) {
+            Runnable action = menu.clickAction(event.getRawSlot(), event.getClick());
+            if (action == null || !Materials.isAir(event.getCursor())) {
                 if (menu.clickHandler != null) {
                     menu.clickHandler.accept(event);
                 } else {
@@ -200,7 +221,7 @@ public final class MenuView implements InventoryHolder {
             HumanEntity viewer = event.getWhoClicked();
             PlatformScheduler.runEntity(plugin, viewer, () -> {
                 if (menu.isOpenFor(viewer)) {
-                    action.accept(click);
+                    action.run();
                 }
             });
         }
