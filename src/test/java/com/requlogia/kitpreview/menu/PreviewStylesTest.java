@@ -20,6 +20,24 @@ class PreviewStylesTest {
     @TempDir Path directory;
 
     @Test
+    void backCommandInheritsTheGlobalValueAndCanBeOverriddenOrClearedPerKit() throws Exception {
+        KitSummary starter = new KitSummary("essentials", "starter", "Starter", true, Collections.emptyList());
+        KitSummary vip = new KitSummary("cmi", "vip", "VIP", true, Collections.emptyList());
+        PreviewStyles styles = new PreviewStyles(directory.resolve("previews.yml"));
+
+        assertEquals("", styles.get(starter).backCommand(null));
+        styles.update(starter, section -> section.set("back-command", " /startermenu "));
+        styles.update(vip, section -> section.set("back-command", ""));
+        styles.reload();
+
+        assertEquals("startermenu", styles.get(starter).backCommand("/kitmenu"));
+        assertEquals("", styles.get(vip).backCommand("/kitmenu"));
+
+        styles.update(starter, section -> section.set("back-command", null));
+        assertEquals("kitmenu", styles.get(starter).backCommand(" /kitmenu "));
+    }
+
+    @Test
     void catalogCardCanOverrideOrHideProviderInformationWithoutRenamingTheKit() throws Exception {
         KitSummary kit = new KitSummary("essentials", "starter", "Starter", true, Collections.emptyList());
         PreviewStyles styles = new PreviewStyles(directory.resolve("previews.yml"));

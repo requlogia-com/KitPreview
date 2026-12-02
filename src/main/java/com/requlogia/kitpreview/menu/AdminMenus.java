@@ -70,7 +70,8 @@ public final class AdminMenus {
         }
         MenuSettings settings = MenuSettings.read(plugin);
         PreviewStyles.Style style = styles.get(kit);
-        MenuView view = new MenuView(plugin, plugin.messages().text("admin.title", style.displayName(kit)));
+        Messages messages = plugin.messages();
+        MenuView view = new MenuView(plugin, messages.text("admin.title", style.displayName(kit)));
         view.put(10, MenuView.label(style.icon(settings), plugin.messages().text("admin.icon"), plugin.messages().text("admin.icon-copy"),
                 plugin.messages().text("admin.icon-reset")), click -> changeIcon(player, kit, catalogPage, click));
         view.put(12, MenuView.icon(Material.ITEM_FRAME, plugin.messages().text("admin.layout", style.layout(settings)),
@@ -87,6 +88,13 @@ public final class AdminMenus {
                 previews.adminPreview(player, id, 0, () -> edit(player, id, catalogPage)));
         view.put(28, MenuView.icon(Material.PAPER, plugin.messages().text("admin.card")), click ->
                 editCard(player, kit, catalogPage));
+        String command = style.backCommand(plugin.getConfig().getString("menu.back-command"));
+        String commandLabel = messages.text("admin.back-command");
+        view.put(34, MenuView.icon(Material.COMPASS, commandLabel,
+                command.isEmpty() ? messages.text("admin.back-command-catalog") : "&f/" + command,
+                messages.text("admin.back-command-actions")), click ->
+                editText(player, kit, click, "back-command", commandLabel, command,
+                        () -> edit(player, kit.id(), catalogPage)));
         if (canEditContents(player)) {
             view.put(31, MenuView.icon(Materials.stack("WRITABLE_BOOK"), plugin.messages().text("admin.edit")), click ->
                     editContents(player, kit, () -> edit(player, id, catalogPage)));
@@ -108,13 +116,13 @@ public final class AdminMenus {
         MenuView view = new MenuView(plugin, messages.text("admin.card"));
         view.put(4, PreviewMenus.cardIcon(plugin, kit, style, settings));
         view.put(10, MenuView.icon(Material.NAME_TAG, messages.text("admin.card-name"), messages.text("admin.card-reset")),
-                click -> editCardText(player, kit, click, "catalog-name", messages.text("admin.card-name"),
+                click -> editText(player, kit, click, "catalog-name", messages.text("admin.card-name"),
                         card.name(), returnToCard));
         view.put(12, MenuView.icon(Materials.stack("WRITABLE_BOOK"), messages.text("admin.card-lore")),
                 click -> editLore(player, kit, catalogPage, 0));
         view.put(14, MenuView.icon(Material.MAP, messages.text("admin.card-provider"), messages.text("admin.card-reset"),
                         "&7" + card.providerLabel()),
-                click -> editCardText(player, kit, click, "provider-label", messages.text("admin.card-provider"),
+                click -> editText(player, kit, click, "provider-label", messages.text("admin.card-provider"),
                         card.providerLabel(), returnToCard));
         view.put(16, MenuView.label(style.icon(settings), messages.text("admin.icon"), messages.text("admin.icon-copy"),
                 messages.text("admin.icon-reset")), click -> changeIcon(player, kit, returnToCard, click));
@@ -123,8 +131,8 @@ public final class AdminMenus {
         view.show(player);
     }
 
-    private void editCardText(Player player, KitSummary kit, ClickType click, String key, String label,
-                              String initial, Runnable back) {
+    private void editText(Player player, KitSummary kit, ClickType click, String key, String label,
+                          String initial, Runnable back) {
         if (click == ClickType.RIGHT) {
             update(player, kit, back, section -> section.set(key, null));
         } else {

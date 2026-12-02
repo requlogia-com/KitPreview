@@ -40,7 +40,9 @@ KitPreview targets the Bukkit API from Minecraft 1.8.8 onward. Server and provid
 
 `menu.catalog-slots` accepts slots 0–44, and `menu.grid-slots` accepts slots 0–53. An empty list uses every available cell in order. Catalogs and settings menus use `menu.footer` for their bottom row. Use `AIR` to leave their empty footer cells unfilled.
 
-Kit previews use all six rows for items. Shift-right-click any kit cell with an empty cursor to open page navigation or return to the catalog.
+Player previews show a **Back** compass in the bottom center (50th cell, Bukkit slot 49). It returns to the kit catalog by default. Multi-page previews display page arrows in the bottom row. In an admin preview, Shift-right-click any kit cell with an empty cursor to open navigation controls.
+
+Set `menu.back-command` in `config.yml` to run a command as the player when they click the compass. For example, use `'kitmenu'` with the registered command from the DeluxeMenus example. A leading slash is optional. To override the command for one kit, open `/kp admin`, select the kit, and left-click **Back command**. Right-click to inherit the global setting. In `previews.yml`, a per-kit `back-command: ''` explicitly opens the built-in catalog.
 
 `plugins/KitPreview/previews.yml` can override a kit's display name, preview window title, catalog card, icon material, layout, and visibility. Keys use the provider ID and original kit name.
 
@@ -100,7 +102,7 @@ gui_menus:
 
 ## Build
 
-With JDK 8+ and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.10.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
+With JDK 8+ and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.11.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
 
 ## Compatibility checks
 

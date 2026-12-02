@@ -4,6 +4,7 @@
 #   starter:
 #     name: '&aStarter'
 #     title: '&8Preview &7| &f{kit}'
+#     back-command: 'kitmenu' # Omit to inherit menu.back-command, or use '' for the KitPreview catalog.
 #     catalog-name: '&6Starter Pack'
 #     provider-label: 'Adventure kits'
 #     catalog-lore:

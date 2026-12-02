@@ -9,6 +9,8 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.IntConsumer;
@@ -16,6 +18,11 @@ import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 public final class PreviewMenus {
+    private static final int FOOTER_ROW = 45;
+    private static final int BACK_SLOT = 49;
+    private static final int PAGE_OFFSET = 2;
+    private static final int NEXT_OFFSET = 8;
+
     private final KitPreviewPlugin plugin;
     private final KitProviders providers;
     private final PreviewStyles styles;
@@ -95,18 +102,30 @@ public final class PreviewMenus {
         MenuSettings settings = MenuSettings.read(plugin);
         PreviewStyles.Style style = styles.get(kit);
         List<Integer> slots = contents.items().stream().map(KitContents.Entry::slot).collect(Collectors.toList());
-        List<List<PreviewLayout.Placement>> pages = style.layout(settings).place(slots, settings.gridSlots());
+        PreviewLayout layout = style.layout(settings);
+        List<List<PreviewLayout.Placement>> pages = admin
+                ? layout.place(slots, settings.gridSlots())
+                : playerPages(layout, slots, settings.gridSlots());
         int page = MenuView.clamp(requestedPage, 0, pages.size() - 1);
         MenuView view = new MenuView(plugin, style.title(kit, settings));
         for (PreviewLayout.Placement placement : pages.get(page)) {
             view.put(placement.menuSlot(), contents.items().get(placement.item()).item());
         }
-        view.openControlsOnShiftRight(() -> showControls(player, page, pages.size(),
-                next -> showPreview(player, id, next, admin, back, false), back));
+        Messages messages = plugin.messages();
+        IntConsumer changePage = next -> showPreview(player, id, next, admin, back, false);
+        if (admin) {
+            view.openControlsOnShiftRight(() -> showControls(player, page, pages.size(), changePage, back));
+        } else {
+            String command = style.backCommand(plugin.getConfig().getString("menu.back-command"));
+            view.put(BACK_SLOT, MenuView.icon(Material.COMPASS, messages.text("navigation.back")),
+                    click -> goBack(player, command, back));
+            controls(view, messages, page, pages.size(), changePage);
+        }
         view.show(player);
         if (announce && view.isOpenFor(player)) {
-            Messages messages = plugin.messages();
-            player.sendMessage(MenuView.colorize(messages.text("navigation.controls-hint")));
+            if (admin) {
+                player.sendMessage(MenuView.colorize(messages.text("navigation.controls-hint")));
+            }
             if (contents.items().isEmpty()) {
                 player.sendMessage(MenuView.colorize(messages.text("preview.empty-items")));
             }
@@ -116,7 +135,29 @@ public final class PreviewMenus {
         }
     }
 
+    static List<List<PreviewLayout.Placement>> playerPages(PreviewLayout layout, List<Integer> slots,
+                                                           List<Integer> gridSlots) {
+        List<List<PreviewLayout.Placement>> pages = layout.place(slots, gridSlots, Collections.singletonList(BACK_SLOT));
+        return pages.size() <= 1 ? pages : layout.place(slots, gridSlots,
+                Arrays.asList(FOOTER_ROW, FOOTER_ROW + PAGE_OFFSET, BACK_SLOT, FOOTER_ROW + NEXT_OFFSET));
+    }
+
+    private void goBack(Player player, String command, Runnable back) {
+        if (!player.hasPermission("kitpreview.use")) {
+            return;
+        }
+        if (command.isEmpty()) {
+            back.run();
+        } else {
+            player.closeInventory();
+            player.performCommand(command);
+        }
+    }
+
     private void showControls(Player player, int page, int count, IntConsumer show, Runnable back) {
+        if (!player.hasPermission("kitpreview.admin")) {
+            return;
+        }
         Messages messages = plugin.messages();
         MenuView view = new MenuView(plugin, messages.text("navigation.controls-title"), 27);
         view.put(13, MenuView.icon(Material.CHEST, messages.text("navigation.resume")), click -> show.accept(page));
@@ -126,7 +167,7 @@ public final class PreviewMenus {
     }
 
     static void controls(MenuView view, Messages messages, int page, int count, IntConsumer show) {
-        controls(view, messages, page, count, show, 45);
+        controls(view, messages, page, count, show, FOOTER_ROW);
     }
 
     static void controls(MenuView view, Messages messages, int page, int count, IntConsumer show, int row) {
@@ -134,10 +175,11 @@ public final class PreviewMenus {
             view.put(row, MenuView.icon(Material.ARROW, messages.text("navigation.previous")), click -> show.accept(page - 1));
         }
         if (page + 1 < count) {
-            view.put(row + 8, MenuView.icon(Material.ARROW, messages.text("navigation.next")), click -> show.accept(page + 1));
+            view.put(row + NEXT_OFFSET, MenuView.icon(Material.ARROW, messages.text("navigation.next")),
+                    click -> show.accept(page + 1));
         }
         if (count > 1) {
-            view.put(row + 2, MenuView.icon(Material.MAP, messages.text("navigation.page", page + 1, count)));
+            view.put(row + PAGE_OFFSET, MenuView.icon(Material.MAP, messages.text("navigation.page", page + 1, count)));
         }
     }
 

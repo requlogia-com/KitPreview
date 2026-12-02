@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 public enum PreviewLayout {
@@ -22,18 +23,26 @@ public enum PreviewLayout {
     }
 
     List<List<Placement>> place(List<Integer> itemSlots, List<Integer> gridSlots) {
+        return place(itemSlots, gridSlots, Collections.emptyList());
+    }
+
+    List<List<Placement>> place(List<Integer> itemSlots, List<Integer> gridSlots, List<Integer> reservedSlots) {
+        List<Integer> availableGridSlots = withoutReserved(gridSlots, reservedSlots);
+        if (availableGridSlots.isEmpty()) {
+            availableGridSlots = withoutReserved(MenuSettings.CONTENT_SLOTS, reservedSlots);
+        }
         List<List<Placement>> pages = new ArrayList<>();
         List<Integer> overflow = new ArrayList<>();
         if (this == INVENTORY) {
-            pages.add(inventoryPage(itemSlots, overflow));
+            pages.add(inventoryPage(itemSlots, overflow, reservedSlots));
         } else {
             IntStream.range(0, itemSlots.size()).forEach(overflow::add);
         }
-        for (int start = 0; start < overflow.size(); start += gridSlots.size()) {
+        for (int start = 0; start < overflow.size(); start += availableGridSlots.size()) {
             List<Placement> page = new ArrayList<>();
-            int count = Math.min(gridSlots.size(), overflow.size() - start);
+            int count = Math.min(availableGridSlots.size(), overflow.size() - start);
             for (int index = 0; index < count; index++) {
-                page.add(new Placement(overflow.get(start + index), gridSlots.get(index)));
+                page.add(new Placement(overflow.get(start + index), availableGridSlots.get(index)));
             }
             pages.add(page);
         }
@@ -43,9 +52,15 @@ public enum PreviewLayout {
         return pages;
     }
 
-    private static List<Placement> inventoryPage(List<Integer> itemSlots, List<Integer> overflow) {
+    private static List<Integer> withoutReserved(List<Integer> slots, List<Integer> reservedSlots) {
+        return slots.stream().filter(slot -> !reservedSlots.contains(slot)).collect(Collectors.toList());
+    }
+
+    private static List<Placement> inventoryPage(List<Integer> itemSlots, List<Integer> overflow,
+                                                 List<Integer> reservedSlots) {
         List<Placement> page = new ArrayList<>();
         boolean[] occupied = new boolean[MenuSettings.CONTENT_SLOTS.size()];
+        reservedSlots.forEach(slot -> occupied[slot] = true);
         List<Integer> unplaced = new ArrayList<>();
         for (int index = 0; index < itemSlots.size(); index++) {
             int slot = itemSlots.get(index);

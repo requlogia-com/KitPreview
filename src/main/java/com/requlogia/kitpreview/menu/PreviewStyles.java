@@ -31,11 +31,12 @@ public final class PreviewStyles {
     Style get(KitSummary kit) {
         ConfigurationSection section = find(config, kit);
         if (section == null) {
-            return new Style(false, null, null, null, null, null, null, CatalogCard.overrides(null));
+            return new Style(false, null, null, null, null, null, null, CatalogCard.overrides(null), null);
         }
         return new Style(section.getBoolean("hidden"), PreviewLayout.parse(section.getString("layout"), null),
                 section.getString("title"), section.getString("name"), section.getString("icon-material"),
-                section.getItemStack("icon-item"), section.getString("icon-data"), CatalogCard.overrides(section));
+                section.getItemStack("icon-item"), section.getString("icon-data"), CatalogCard.overrides(section),
+                section.getString("back-command"));
     }
 
     synchronized void update(KitSummary kit, Consumer<ConfigurationSection> edit)
@@ -98,9 +99,10 @@ public final class PreviewStyles {
         private final ItemStack iconItem;
         private final String iconData;
         private final CatalogCard card;
+        private final String backCommand;
 
         Style(boolean hidden, PreviewLayout layout, String title, String name, String iconMaterial,
-              ItemStack iconItem, String iconData, CatalogCard card) {
+              ItemStack iconItem, String iconData, CatalogCard card, String backCommand) {
             this.hidden = hidden;
             this.layout = layout;
             this.title = title;
@@ -109,6 +111,7 @@ public final class PreviewStyles {
             this.iconItem = iconItem;
             this.iconData = iconData;
             this.card = card;
+            this.backCommand = backCommand;
         }
 
         boolean hidden() {
@@ -121,6 +124,15 @@ public final class PreviewStyles {
 
         CatalogCard card() {
             return card;
+        }
+
+        String backCommand(String defaultCommand) {
+            String command = backCommand == null ? defaultCommand : backCommand;
+            if (command == null) {
+                return "";
+            }
+            command = command.trim();
+            return command.startsWith("/") ? command.substring(1).trim() : command;
         }
 
         String displayName(KitSummary kit) {

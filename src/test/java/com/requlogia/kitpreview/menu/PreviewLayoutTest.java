@@ -7,8 +7,42 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class PreviewLayoutTest {
+    @Test
+    void playerGridKeepsTheCompassAndPageControlsClearWithoutLosingItems() {
+        List<List<PreviewLayout.Placement>> pages = PreviewMenus.playerPages(
+                PreviewLayout.GRID, Collections.nCopies(54, -1), MenuSettings.CONTENT_SLOTS);
+
+        assertEquals(2, pages.size());
+        assertEquals(50, pages.get(0).size());
+        assertEquals(new PreviewLayout.Placement(53, 3), pages.get(1).get(3));
+        assertFalse(pages.stream().flatMap(List::stream)
+                .anyMatch(placement -> Arrays.asList(45, 47, 49, 53).contains(placement.menuSlot())));
+    }
+
+    @Test
+    void playerInventoryMovesAnItemThatWouldOccupyTheCompassSlot() {
+        List<List<PreviewLayout.Placement>> pages = PreviewMenus.playerPages(
+                PreviewLayout.INVENTORY, Arrays.asList(49, 45, 53), MenuSettings.CONTENT_SLOTS);
+
+        assertEquals(Collections.singletonList(Arrays.asList(
+                new PreviewLayout.Placement(1, 45),
+                new PreviewLayout.Placement(2, 53),
+                new PreviewLayout.Placement(0, 0)
+        )), pages);
+    }
+
+    @Test
+    void playerGridUsesAvailableCellsWhenConfiguredSlotsOnlyContainTheCompass() {
+        List<List<PreviewLayout.Placement>> pages = PreviewMenus.playerPages(
+                PreviewLayout.GRID, Arrays.asList(-1, -1), Collections.singletonList(49));
+
+        assertEquals(Collections.singletonList(Arrays.asList(
+                new PreviewLayout.Placement(0, 0), new PreviewLayout.Placement(1, 1))), pages);
+    }
+
     @Test
     void gridUsesAllSixRowsBeforeStartingAnotherPage() {
         List<List<PreviewLayout.Placement>> pages = PreviewLayout.GRID.place(

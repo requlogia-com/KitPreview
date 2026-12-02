@@ -5,6 +5,8 @@ menu:
   # Leave blank to use the selected language's titles.
   catalog-title: ''
   preview-title: ''
+  # Command run as the player when they click Back. Leave blank to open the KitPreview catalog.
+  back-command: ''
   catalog-icon: CHEST
   catalog-item-name: '&f{kit}'
   # Supported placeholders are {kit}, {id}, {provider}, {provider_id}, and {preview_hint}.
@@ -18,6 +20,6 @@ menu:
   footer: GRAY_STAINED_GLASS_PANE
   # GRID follows grid-slots. INVENTORY shows storage, hotbar, armor and offhand.
   layout: GRID
-  # An empty list uses all available cells: 0-44 for the catalog and 0-53 for previews.
+  # An empty list uses all available item cells. Player previews reserve cells for navigation.
   catalog-slots: []
   grid-slots: []
