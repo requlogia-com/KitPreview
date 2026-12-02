@@ -61,7 +61,7 @@ public final class MenuView implements InventoryHolder {
     private static void closeIfOpen(Plugin plugin, Player player) {
         InventoryView view = player.getOpenInventory();
         Inventory top = InventoryViews.topInventory(view);
-        if (top != null && (top.getHolder() instanceof MenuView || AnvilTextInput.isSessionInventory(top))) {
+        if (top != null && (AnvilTextInput.clearSession(top) || top.getHolder() instanceof MenuView)) {
             EssentialsEditorMenu.clearCursor(plugin, view);
             player.closeInventory();
         }

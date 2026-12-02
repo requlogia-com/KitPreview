@@ -34,11 +34,8 @@ final class EditorCursorTag {
         if (Materials.isAir(item) || !item.hasItemMeta()) {
             return false;
         }
-        if (PDC != null) {
-            Boolean tagged = PDC.has(plugin, item);
-            if (tagged != null) {
-                return tagged;
-            }
+        if (PDC != null && PDC.has(plugin, item)) {
+            return true;
         }
         ItemMeta meta = item.getItemMeta();
         return meta != null && meta.hasLore() && meta.getLore() != null && meta.getLore().contains(LEGACY_MARKER);
@@ -92,7 +89,7 @@ final class EditorCursorTag {
             }
         }
 
-        Boolean has(Plugin plugin, ItemStack item) {
+        boolean has(Plugin plugin, ItemStack item) {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) {
                 return false;
@@ -102,7 +99,7 @@ final class EditorCursorTag {
                 Object pdc = getPdc.invoke(meta);
                 return Boolean.TRUE.equals(hasPdc.invoke(pdc, key, byteType));
             } catch (ReflectiveOperationException exception) {
-                return null;
+                return false;
             }
         }
     }

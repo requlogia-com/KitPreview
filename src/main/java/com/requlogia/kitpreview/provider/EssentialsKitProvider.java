@@ -10,6 +10,7 @@ import net.ess3.api.IEssentials;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -69,7 +70,11 @@ public final class EssentialsKitProvider implements KitProvider {
     }
 
     public boolean supportsSlotEditing() {
-        Matcher version = VERSION.matcher(essentials.getDescription().getVersion());
+        return supportsSlotEditing(essentials.getDescription().getVersion());
+    }
+
+    static boolean supportsSlotEditing(String providerVersion) {
+        Matcher version = VERSION.matcher(providerVersion);
         if (!version.matches()) {
             return false;
         }
@@ -92,5 +97,17 @@ public final class EssentialsKitProvider implements KitProvider {
         MetaItemStack meta = new MetaItemStack(item);
         meta.parseStringMeta(null, essentials.getSettings().allowUnsafeEnchantments(), parts, 2, essentials);
         return meta.getItemStack();
+    }
+
+    String encode(ItemStack item) throws Exception {
+        String bytes = EssentialsSerialization.serializeBytes(essentials, item);
+        if (bytes != null) {
+            return bytes;
+        }
+        String text = essentials.getItemDb().serialize(item.clone());
+        if (text == null || !item.equals(decode(text))) {
+            throw new IOException("EssentialsX could not preserve this item using its text kit format.");
+        }
+        return text;
     }
 }

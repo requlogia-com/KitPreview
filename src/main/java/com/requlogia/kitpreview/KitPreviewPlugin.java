@@ -55,6 +55,7 @@ public final class KitPreviewPlugin extends JavaPlugin {
         styles.reload();
         reloadConfig();
         messages = updatedMessages;
+        AnvilTextInput.clearChatSessions();
         menus.closeAll(false);
     }
 
@@ -70,6 +71,7 @@ public final class KitPreviewPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        AnvilTextInput.clearChatSessions();
         if (menus != null) {
             menus.closeAll(true);
         }

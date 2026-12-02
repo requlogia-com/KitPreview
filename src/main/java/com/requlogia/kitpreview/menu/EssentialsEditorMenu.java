@@ -80,7 +80,9 @@ final class EssentialsEditorMenu {
         if (picked != null && view.isOpenFor(player)) {
             ItemStack cursor = MenuView.single(editorIcon(picked));
             EditorCursorTag.mark(plugin, cursor);
-            player.setItemOnCursor(cursor);
+            if (EditorCursorTag.isMarked(plugin, cursor)) {
+                player.setItemOnCursor(cursor);
+            }
         }
     }
 

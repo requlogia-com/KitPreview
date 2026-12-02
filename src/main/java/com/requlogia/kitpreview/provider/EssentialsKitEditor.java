@@ -9,7 +9,10 @@ import com.requlogia.kitpreview.menu.Materials;
 import net.ess3.api.IEssentials;
 import org.bukkit.inventory.ItemStack;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -83,7 +86,7 @@ public final class EssentialsKitEditor {
 
     public void replace(int row, ItemStack item) throws Exception {
         EssentialsKitLine line = EssentialsKitLine.parse(draft.get(row), currency);
-        draft.set(row, line.replaceItem(encode(item)));
+        draft.set(row, line.replaceItem(provider.encode(item)));
     }
 
     public void remove(int row) {
@@ -99,7 +102,7 @@ public final class EssentialsKitEditor {
     }
 
     public void copyTo(ItemStack item, int slot, EditableItem target) throws Exception {
-        String line = "slot:" + slot + " " + encode(item);
+        String line = "slot:" + slot + " " + provider.encode(item);
         if (target == null) {
             draft.add(line);
             originalSlots.add(-1);
@@ -176,8 +179,11 @@ public final class EssentialsKitEditor {
             try {
                 config.blockingSave();
                 byte[] current = Files.readAllBytes(file.path());
-                if (!Objects.equals(loader.load().node("kits", key, "items").raw(), draft)) {
-                    throw new IOException("EssentialsX could not save the edited items to kits.yml.");
+                String text = new String(current, StandardCharsets.UTF_8);
+                CommentedConfigurationNode savedRoot = YamlConfigurationLoader.builder()
+                        .source(() -> new BufferedReader(new StringReader(text))).build().load();
+                if (!EssentialsKitFile.sameData(activeRoot.raw(), savedRoot.raw())) {
+                    throw new IOException("EssentialsX could not verify the saved kits.yml contents.");
                 }
                 written = current;
                 reloadAndVerify(draft);
@@ -225,10 +231,6 @@ public final class EssentialsKitEditor {
             throw new IOException("EssentialsX is no longer enabled.");
         }
         return Collections.unmodifiableList(new ArrayList<>(new Kit(name, essentials).getItems()));
-    }
-
-    private String encode(ItemStack item) throws Exception {
-        return EssentialsSerialization.serialize(essentials, item);
     }
 
     public static final class EditableItem {

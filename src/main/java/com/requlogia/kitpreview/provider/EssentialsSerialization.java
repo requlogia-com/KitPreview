@@ -4,7 +4,6 @@ import net.ess3.api.IEssentials;
 import net.ess3.provider.SerializationProvider;
 import org.bukkit.inventory.ItemStack;
 
-import java.io.IOException;
 import java.util.Base64;
 
 final class EssentialsSerialization {
@@ -19,10 +18,10 @@ final class EssentialsSerialization {
         return serializer.deserializeItem(Base64.getMimeDecoder().decode(encoded));
     }
 
-    static String serialize(IEssentials essentials, ItemStack item) throws Exception {
+    static String serializeBytes(IEssentials essentials, ItemStack item) throws Exception {
         SerializationProvider serializer = essentials.provider(SerializationProvider.class);
         if (serializer == null) {
-            throw new IOException("EssentialsX item serialization is unavailable on this server.");
+            return null;
         }
         return "@" + Base64.getEncoder().encodeToString(serializer.serializeItem(item.clone()));
     }

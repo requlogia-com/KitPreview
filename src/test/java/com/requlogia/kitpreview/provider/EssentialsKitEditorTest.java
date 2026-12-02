@@ -10,6 +10,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EssentialsKitEditorTest {
     @Test
+    void onlyEnablesNativeSlotEditingForEssentialsVersionsThatCanClaimSavedSlots() {
+        assertFalse(EssentialsKitProvider.supportsSlotEditing("2.21.2"));
+        assertFalse(EssentialsKitProvider.supportsSlotEditing("unknown"));
+        assertTrue(EssentialsKitProvider.supportsSlotEditing("2.22.0"));
+        assertTrue(EssentialsKitProvider.supportsSlotEditing("2.22.1-dev+24"));
+    }
+
+    @Test
     void movingAndSwappingItemsTracksSlotChangesAndPreservesCommands() {
         EssentialsKitEditor editor = new EssentialsKitEditor("$", Arrays.asList(
                 "/say hello",

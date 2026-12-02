@@ -4,11 +4,15 @@ KitPreview adds a browsable, read-only catalog for EssentialsX and CMI kits on B
 
 ## Installation
 
-1. Use Bukkit, CraftBukkit, Spigot, Paper, Purpur, or Folia on Minecraft 1.8.8 through 26.x+ with Java 8–25+ and install [EssentialsX](https://github.com/EssentialsX/Essentials/releases) or [CMI and CMILib](https://www.zrips.net/cmi/).
+1. Run a Bukkit-compatible server with the Java version it requires. Minecraft 1.8.8 runs on Java 8, and Paper 26.x requires Java 25. Check the [Paper Java version table](https://docs.papermc.io/paper/getting-started/).
 2. Put the KitPreview JAR in `plugins/` and start the server. No extra runtime library downloads are required.
 3. Run `/kp` in game. Use `/kp admin` to manage previews and kit contents.
 
-Both providers can run together. Each kit has a qualified ID such as `essentials:starter` or `cmi:starter`. The catalog shows both entries if they share the same name.
+Install a kit provider that supports your server. Official EssentialsX builds currently exclude Folia. CMI requires CMILib and a CMI build compatible with your server. [EssentialsX releases](https://github.com/EssentialsX/Essentials/releases) · [CMI documentation](https://www.zrips.net/cmi/)
+
+Both providers can run together on compatible servers. Each kit has a qualified ID such as `essentials:starter` or `cmi:starter`. The catalog shows both entries if they share the same name.
+
+KitPreview targets the Bukkit API from Minecraft 1.8.8 onward. Server and provider releases determine which features are available. See the compatibility checks below for combinations exercised in game.
 
 ## Commands and permissions
 
@@ -64,7 +68,8 @@ Set `menu.catalog-item-name`, `menu.catalog-item-lore`, and `menu.provider-label
 In `/kp admin`, select a kit and choose **Edit kit contents**. This also requires `kitpreview.edit.contents`. EssentialsX contents editing requires EssentialsX 2.22.0 or later, which understands the slot positions written by the editor.
 
 - **EssentialsX** supports `kits.yml` and separate files in `kits/`. Left-click a kit item to pick it up. Drag it to an empty slot or click an occupied slot to swap the items. Pick up an item from your inventory and drop it into a kit slot to copy it. Left-click copies the full stack, and right-click copies one item. Dropping onto an occupied kit slot replaces it. Saving moved or copied slot positions automatically switches that kit's preview layout to `INVENTORY` so players see the saved slots (you can switch back to `GRID` in the kit's management menu at any time).
-- Right-click a kit item with an empty cursor to open its settings. Change its name or add a lore line in the anvil and apply it with the green button. Use `&` color codes in either field. Right-click the name or lore control to clear that field. The barrier removes the item from the draft.
+- Right-click a kit item with an empty cursor to open its settings. Enter the name or lore in the anvil, then use the green button to apply it. Servers without the native anvil API prompt for the same text in chat. Use `&` color codes in either field. Right-click the name or lore control to clear that field. The barrier removes the item from the draft.
+- Item copies and metadata edits use the EssentialsX item format available on the server. When only the text format is available, edits are accepted if EssentialsX can read back the complete item.
 - Use the emerald to save the EssentialsX draft. Closing the editor or returning to the kit menu discards unsaved edits. Saving preserves the cooldown and command and money entries. Changes are refused if the kit is defined in multiple files or its item list changed since the editor opened.
 - **CMI** opens the native kit editor under the player's account. It also requires `cmi.command.kiteditor`. Select the kit in CMI to edit its items, armor, or other CMI settings. See [CMI kit editor documentation](https://www.zrips.net/cmi/kits/).
 
@@ -93,7 +98,23 @@ gui_menus:
 
 ## Build
 
-With JDK 8+ and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.7.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
+With JDK 8+ and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.8.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
+
+## Compatibility checks
+
+The following combinations were exercised with a connected player. The EssentialsX checks included the catalog, admin menu, slot editing, saved previews, and reload unless otherwise stated.
+
+| Server | Minecraft | Provider or check |
+| --- | --- | --- |
+| CraftBukkit, Spigot | 1.8.8 | EssentialsX 2.22.0 on Java 8, including item copies and chat text input |
+| Paper | 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2, 1.14.4, 1.15.2, 1.18.2, 1.19.4, 1.20.6, 1.21.4, 1.21.11 | EssentialsX 2.22.0 |
+| Paper | 1.16.5, 1.17.1 | Catalog and preview with EssentialsX 2.20.1. EssentialsX 2.22.0 encountered a missing Adventure class on these Paper builds. |
+| Paper, Purpur | 26.1.2 | EssentialsX 2.22.0 on Java 25 |
+| Paper | 26.2, 26.3 | EssentialsX 2.22.1 development build on Java 25 |
+| Purpur | 26.3 | EssentialsX 2.22.1 development build on Java 25 |
+| Folia | 26.1.2, 26.3 | Player catalog, admin menu, and reload with no kit provider |
+
+The Minecraft 26.2 and 26.3 checks used ViaVersion and ViaBackwards for the test client. KitPreview itself does not require either plugin. CMI and CMILib were unavailable for a live integration check.
 
 KitPreview source is available under the [MIT License](LICENSE).
 

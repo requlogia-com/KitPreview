@@ -9,9 +9,12 @@ import java.util.function.Consumer;
 
 public final class PlatformScheduler {
     private static final boolean FOLIA = detectFolia();
-    private static final Method GET_ENTITY_SCHEDULER = findMethod(Entity.class, "getScheduler");
-    private static final Method ENTITY_RUN = findEntityRun();
-    private static final Method OWNED_BY_REGION = findMethod(Bukkit.class, "isOwnedByCurrentRegion", Entity.class);
+    private static final Method GET_ENTITY_SCHEDULER = FOLIA ? requiredMethod(Entity.class, "getScheduler") : null;
+    private static final Method ENTITY_RUN = FOLIA
+            ? requiredMethod(GET_ENTITY_SCHEDULER.getReturnType(), "run", Plugin.class, Consumer.class, Runnable.class)
+            : null;
+    private static final Method OWNED_BY_REGION = FOLIA
+            ? requiredMethod(Bukkit.class, "isOwnedByCurrentRegion", Entity.class) : null;
 
     private PlatformScheduler() {
     }
@@ -21,39 +24,35 @@ public final class PlatformScheduler {
     }
 
     public static void runEntity(Plugin plugin, Entity entity, Runnable task) {
-        if (FOLIA && GET_ENTITY_SCHEDULER != null && ENTITY_RUN != null) {
+        if (FOLIA) {
             try {
                 Object scheduler = GET_ENTITY_SCHEDULER.invoke(entity);
                 Consumer<Object> adapter = ignored -> task.run();
                 ENTITY_RUN.invoke(scheduler, plugin, adapter, null);
                 return;
-            } catch (ReflectiveOperationException ignored) {
-                // Fall back to the Bukkit scheduler if region scheduling could not be invoked.
+            } catch (ReflectiveOperationException exception) {
+                throw new IllegalStateException("Could not schedule KitPreview work on the entity region", exception);
             }
         }
         plugin.getServer().getScheduler().runTask(plugin, task);
     }
 
     public static void runEntityOrNow(Plugin plugin, Entity entity, Runnable task) {
-        if (FOLIA) {
-            runEntity(plugin, entity, task);
-            return;
-        }
-        if (Bukkit.isPrimaryThread()) {
+        if (isOwnedByCurrentThread(entity)) {
             task.run();
         } else {
-            plugin.getServer().getScheduler().runTask(plugin, task);
+            runEntity(plugin, entity, task);
         }
     }
 
     public static boolean isOwnedByCurrentThread(Entity entity) {
-        if (!FOLIA || OWNED_BY_REGION == null) {
+        if (!FOLIA) {
             return Bukkit.isPrimaryThread();
         }
         try {
             return Boolean.TRUE.equals(OWNED_BY_REGION.invoke(null, entity));
         } catch (ReflectiveOperationException exception) {
-            return false;
+            throw new IllegalStateException("Could not check ownership of the entity region", exception);
         }
     }
 
@@ -66,22 +65,11 @@ public final class PlatformScheduler {
         }
     }
 
-    private static Method findMethod(Class<?> owner, String name, Class<?>... parameters) {
+    private static Method requiredMethod(Class<?> owner, String name, Class<?>... parameters) {
         try {
             return owner.getMethod(name, parameters);
-        } catch (NoSuchMethodException ignored) {
-            return null;
-        }
-    }
-
-    private static Method findEntityRun() {
-        if (GET_ENTITY_SCHEDULER == null) {
-            return null;
-        }
-        try {
-            return GET_ENTITY_SCHEDULER.getReturnType().getMethod("run", Plugin.class, Consumer.class, Runnable.class);
-        } catch (NoSuchMethodException ignored) {
-            return null;
+        } catch (NoSuchMethodException exception) {
+            throw new IllegalStateException("This Folia build is missing " + owner.getName() + "." + name, exception);
         }
     }
 }

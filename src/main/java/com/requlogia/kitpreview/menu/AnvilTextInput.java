@@ -25,6 +25,7 @@ import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -46,6 +47,10 @@ public final class AnvilTextInput {
         }
     }
 
+    public static void clearChatSessions() {
+        CHAT_SESSIONS.clear();
+    }
+
     private static AnvilBridge bridge() {
         AnvilBridge current = anvilBridge;
         if (current == null && org.bukkit.Bukkit.getServer() != null) {
@@ -60,8 +65,13 @@ public final class AnvilTextInput {
         return current;
     }
 
-    static boolean isSessionInventory(Inventory inventory) {
-        return inventory != null && ANVIL_SESSIONS.containsKey(inventory);
+    static boolean clearSession(Inventory inventory) {
+        if (ANVIL_SESSIONS.remove(inventory) == null) {
+            return false;
+        }
+        // Native anvils return items left in their input slots to the player.
+        inventory.clear();
+        return true;
     }
 
     static void show(KitPreviewPlugin plugin, Player player, String title, String initial,
@@ -149,6 +159,7 @@ public final class AnvilTextInput {
     }
 
     private static final class ChatSession {
+        private final AtomicBoolean submitted = new AtomicBoolean();
         private final BooleanSupplier allowed;
         private final Consumer<String> apply;
         private final Runnable cancel;
@@ -202,25 +213,22 @@ public final class AnvilTextInput {
 
         @EventHandler
         public void onClose(InventoryCloseEvent event) {
-            Inventory inventory = event.getInventory();
-            if (ANVIL_SESSIONS.remove(inventory) != null) {
-                // Native anvils return their input items to the player after this event.
-                inventory.clear();
-            }
+            clearSession(event.getInventory());
         }
 
         @SuppressWarnings("deprecation")
         @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = false)
         public void onChat(AsyncPlayerChatEvent event) {
-            ChatSession session = CHAT_SESSIONS.remove(event.getPlayer().getUniqueId());
-            if (session == null) {
+            Player player = event.getPlayer();
+            UUID playerId = player.getUniqueId();
+            ChatSession session = CHAT_SESSIONS.get(playerId);
+            if (session == null || !session.submitted.compareAndSet(false, true)) {
                 return;
             }
             event.setCancelled(true);
             String message = event.getMessage().trim();
-            Player player = event.getPlayer();
             PlatformScheduler.runEntity(plugin, player, () -> {
-                if (!player.isOnline() || !session.allowed.getAsBoolean()) {
+                if (!CHAT_SESSIONS.remove(playerId, session) || !player.isOnline() || !session.allowed.getAsBoolean()) {
                     return;
                 }
                 if (message.isEmpty() || message.equalsIgnoreCase("cancel") || message.equalsIgnoreCase("iptal")) {
