@@ -52,7 +52,7 @@ final class EssentialsEditorMenu {
                 MenuSettings.CONTENT_SLOTS);
         int page = MenuView.clamp(requestedPage, 0, pages.size() - 1);
         MenuView view = new MenuView(plugin, plugin.messages().text("editor.title", kit.name()));
-        EditableItem[] rows = new EditableItem[45];
+        EditableItem[] rows = new EditableItem[MenuSettings.CONTENT_SLOTS.size()];
         for (PreviewLayout.Placement placement : pages.get(page)) {
             EditableItem entry = items.get(placement.item());
             rows[placement.menuSlot()] = entry;
@@ -91,7 +91,7 @@ final class EssentialsEditorMenu {
         if (EditorCursorTag.isMarked(plugin, event.getCursor())) {
             boolean wasCancelled = event.isCancelled();
             event.setCancelled(true);
-            if (!wasCancelled && event.getClick() == ClickType.LEFT && page == 0 && slot >= 0 && slot <= 40) {
+            if (!wasCancelled && event.getClick() == ClickType.LEFT && page == 0 && slot >= 0 && slot < rows.length) {
                 editNextTick(event.getView(), () -> place(rows, slot, page));
             } else if (!wasCancelled && slot == 46 && (event.getClick() == ClickType.LEFT || event.getClick() == ClickType.RIGHT)) {
                 editNextTick(event.getView(), () -> {
@@ -115,7 +115,7 @@ final class EssentialsEditorMenu {
         }
         ItemStack cursor = event.getCursor();
         if (!Materials.isAir(cursor)) {
-            if (page == 0 && slot <= 40) {
+            if (page == 0) {
                 ItemStack stack = click == ClickType.RIGHT ? MenuView.single(cursor) : cursor.clone();
                 editNextTick(event.getView(), () -> copy(stack, slot, rows));
             }
@@ -132,7 +132,7 @@ final class EssentialsEditorMenu {
             boolean wasCancelled = event.isCancelled();
             event.setCancelled(true);
             if (!wasCancelled && page == 0 && event.getRawSlots().size() == 1 && destinations.size() == 1
-                    && destinations.get(0) <= 40) {
+                    && destinations.get(0) < rows.length) {
                 int targetSlot = destinations.get(0);
                 editNextTick(event.getView(), () -> place(rows, targetSlot, page));
             }
@@ -143,7 +143,7 @@ final class EssentialsEditorMenu {
         }
         boolean wasCancelled = event.isCancelled();
         event.setCancelled(true);
-        if (!wasCancelled && page == 0 && destinations.size() == 1 && destinations.get(0) <= 40) {
+        if (!wasCancelled && page == 0 && destinations.size() == 1 && destinations.get(0) < rows.length) {
             int slot = destinations.get(0);
             ItemStack stack = event.getNewItems().get(slot).clone();
             editNextTick(event.getView(), () -> copy(stack, slot, rows));
@@ -166,7 +166,7 @@ final class EssentialsEditorMenu {
             }
             return;
         }
-        if (page == 0 && slot <= 40) {
+        if (page == 0) {
             if (target == null || target.row() != picked.row()) {
                 pinCanvas(rows);
                 draft.move(picked.row(), pickedSlot, PreviewLayout.inventorySlot(slot), target);
@@ -188,7 +188,7 @@ final class EssentialsEditorMenu {
     }
 
     private void pinCanvas(EditableItem[] rows) {
-        for (int slot = 0; slot <= 40; slot++) {
+        for (int slot = 0; slot < rows.length; slot++) {
             if (rows[slot] != null) {
                 draft.position(rows[slot].row(), PreviewLayout.inventorySlot(slot));
             }

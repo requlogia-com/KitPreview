@@ -36,7 +36,7 @@ KitPreview targets the Bukkit API from Minecraft 1.8.8 onward. Server and provid
 | Layout | Placement |
 | --- | --- |
 | `GRID` | Items fill `menu.grid-slots` in the order given and continue on the next page when needed. |
-| `INVENTORY` | The first page shows storage in slots 0–26, hotbar in 27–35, armor in 36–39, and offhand in 40. Items without positions fill available storage and continue on additional pages. |
+| `INVENTORY` | The first page shows storage in slots 0–26, hotbar in 27–35, armor in 36–39, and offhand in 40. Slots 41–44 can be filled in the EssentialsX editor for the preview. EssentialsX gives those items using its regular inventory placement. Items without positions fill available storage and continue on additional pages. |
 
 `menu.catalog-slots` and `menu.grid-slots` accept an ordered list of slots from 0 to 44. An empty list uses all 45 slots. The last row holds navigation. Use `AIR` as the footer material to leave empty footer slots unfilled.
 
@@ -98,7 +98,7 @@ gui_menus:
 
 ## Build
 
-With JDK 8+ and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.8.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
+With JDK 8+ and Maven installed, run `mvn clean verify`. The installable JAR is `target/kitpreview-0.1.9.jar`. Tagged builds are also available from [GitHub Releases](https://github.com/requlogia-com/KitPreview/releases).
 
 ## Compatibility checks
 

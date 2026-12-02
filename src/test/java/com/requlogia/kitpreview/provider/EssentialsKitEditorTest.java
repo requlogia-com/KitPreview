@@ -3,6 +3,7 @@ package com.requlogia.kitpreview.provider;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -71,5 +72,22 @@ class EssentialsKitEditorTest {
 
         assertFalse(editor.slotsChanged());
         assertTrue(editor.changed());
+    }
+
+    @Test
+    void extraSlotsSaveOnlyPreviewPositionsAndIgnoreStaleMetadata() {
+        EssentialsKitEditor editor = new EssentialsKitEditor("$", Arrays.asList("/say hello", "diamond_sword 1"));
+
+        editor.position(1, 41);
+        assertTrue(editor.changed());
+        assertTrue(editor.slotsChanged());
+        assertEquals(Arrays.asList("/say hello", "diamond_sword 1"), editor.draftLines());
+        assertEquals(Collections.singletonMap(1, 41),
+                EssentialsPreviewSlots.decode(editor.extraSlots(), editor.draftLines()));
+
+        editor.remove(0);
+        assertEquals(Collections.singletonMap(0, 41),
+                EssentialsPreviewSlots.decode(editor.extraSlots(), editor.draftLines()));
+        assertTrue(EssentialsPreviewSlots.decode(editor.extraSlots(), Collections.singletonList("apple 1")).isEmpty());
     }
 }

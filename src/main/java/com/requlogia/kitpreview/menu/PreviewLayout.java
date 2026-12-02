@@ -45,11 +45,11 @@ public enum PreviewLayout {
 
     private static List<Placement> inventoryPage(List<Integer> itemSlots, List<Integer> overflow) {
         List<Placement> page = new ArrayList<>();
-        boolean[] occupied = new boolean[41];
+        boolean[] occupied = new boolean[MenuSettings.CONTENT_SLOTS.size()];
         List<Integer> unplaced = new ArrayList<>();
         for (int index = 0; index < itemSlots.size(); index++) {
             int slot = itemSlots.get(index);
-            if (slot < 0 || slot > 40) {
+            if (slot < 0 || slot >= occupied.length) {
                 unplaced.add(index);
                 continue;
             }

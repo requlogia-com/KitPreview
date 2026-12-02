@@ -38,7 +38,7 @@ class PreviewLayoutTest {
 
     @Test
     void inventoryPlacementRoundTripsEditorSlots() {
-        for (int menuSlot = 0; menuSlot <= 40; menuSlot++) {
+        for (int menuSlot = 0; menuSlot < 45; menuSlot++) {
             int inventorySlot = PreviewLayout.inventorySlot(menuSlot);
             List<List<PreviewLayout.Placement>> pages = PreviewLayout.INVENTORY.place(
                     Collections.singletonList(inventorySlot), MenuSettings.CONTENT_SLOTS);

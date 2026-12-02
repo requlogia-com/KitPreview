@@ -1,6 +1,7 @@
 package com.requlogia.kitpreview.provider;
 
 final class EssentialsKitLine {
+    static final int LAST_NATIVE_SLOT = 40;
     private final int slot;
     private final String prefix;
     private final String item;
@@ -22,7 +23,7 @@ final class EssentialsKitLine {
         int slot = -1;
         try {
             int specified = Integer.parseInt(line.substring(5, separator));
-            if (specified >= 0 && specified <= 40) {
+            if (specified >= 0 && specified <= LAST_NATIVE_SLOT) {
                 slot = specified;
             }
         } catch (NumberFormatException ignored) {
@@ -48,6 +49,10 @@ final class EssentialsKitLine {
     }
 
     String atSlot(int newSlot) {
-        return newSlot < 0 ? item : "slot:" + newSlot + " " + item;
+        return withSlot(item, newSlot);
+    }
+
+    static String withSlot(String item, int slot) {
+        return slot < 0 || slot > LAST_NATIVE_SLOT ? item : "slot:" + slot + " " + item;
     }
 }

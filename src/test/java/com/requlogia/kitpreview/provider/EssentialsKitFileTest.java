@@ -57,7 +57,7 @@ class EssentialsKitFileTest {
         Files.write(extra, content.getBytes(StandardCharsets.UTF_8));
         List<String> oldItems = Arrays.asList("/say welcome", "slot:39 iron_helmet 1", "$20");
         List<String> newItems = Arrays.asList("/say welcome", "slot:39 diamond_helmet 1", "$20");
-        EssentialsKitFile.open(root, "vip").replaceItems(oldItems, newItems);
+        EssentialsKitFile.open(root, "vip").replaceItems(oldItems, newItems, null);
 
         Path source = extra.toRealPath();
         EssentialsKitFile kit = EssentialsKitFile.open(root, "VIP");
@@ -80,10 +80,10 @@ class EssentialsKitFileTest {
         Files.delete(extra);
 
         EssentialsKitFile kit = EssentialsKitFile.open(root, "vip");
-        assertThrows(IOException.class, () -> kit.replaceItems(Collections.singletonList("wrong"), Collections.emptyList()));
+        assertThrows(IOException.class, () -> kit.replaceItems(Collections.singletonList("wrong"), Collections.emptyList(), null));
         String changed = "kits: {vip: {items: [dirt 1]}}\n";
         Files.write(root, changed.getBytes(StandardCharsets.UTF_8));
-        assertThrows(IOException.class, () -> kit.replaceItems(Collections.singletonList("stone 1"), Collections.emptyList()));
+        assertThrows(IOException.class, () -> kit.replaceItems(Collections.singletonList("stone 1"), Collections.emptyList(), null));
         assertEquals(changed, new String(Files.readAllBytes(root), StandardCharsets.UTF_8));
     }
 }

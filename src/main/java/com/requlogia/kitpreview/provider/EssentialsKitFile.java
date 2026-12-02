@@ -87,6 +87,10 @@ final class EssentialsKitFile {
         return lines.stream().map(String.class::cast).collect(Collectors.toList());
     }
 
+    Object extraSlots() {
+        return section.get(EssentialsPreviewSlots.KEY);
+    }
+
     static boolean sameData(Object active, Object disk) {
         if (Objects.equals(active, disk)) {
             return true;
@@ -120,11 +124,12 @@ final class EssentialsKitFile {
         return false;
     }
 
-    byte[] replaceItems(List<String> expected, List<String> updated) throws IOException {
+    byte[] replaceItems(List<String> expected, List<String> updated, List<String> extraSlots) throws IOException {
         if (!items().equals(expected)) {
             throw new IOException("The kit file has changed. Reload EssentialsX and open the editor again.");
         }
         section.set("items", updated);
+        section.set(EssentialsPreviewSlots.KEY, extraSlots);
         String replacement = yaml.saveToString();
         AtomicFiles.replace(path, original, replacement);
         return replacement.getBytes(StandardCharsets.UTF_8);

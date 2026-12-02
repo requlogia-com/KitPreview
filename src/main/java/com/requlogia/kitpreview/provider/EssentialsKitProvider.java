@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -41,19 +42,24 @@ public final class EssentialsKitProvider implements KitProvider {
     @Override
     public KitContents contents(KitSummary kit, Player viewer) throws Exception {
         User user = essentials.getUser(viewer);
-        SimpleTextInput input = new SimpleTextInput(new Kit(kit.name(), essentials).getItems());
+        List<String> definitions = new Kit(kit.name(), essentials).getItems();
+        Map<String, Object> active = essentials.getKits().getKit(kit.name());
+        Object data = active == null ? null : active.get(EssentialsPreviewSlots.KEY);
+        Map<Integer, Integer> extraSlots = EssentialsPreviewSlots.decode(data, definitions);
+        SimpleTextInput input = new SimpleTextInput(definitions);
         KeywordReplacer output = new KeywordReplacer(input, user.getSource(), essentials, true, true);
         List<KitContents.Entry> items = new ArrayList<>();
         int unreadable = 0;
-        for (String raw : output.getLines()) {
-            EssentialsKitLine line = EssentialsKitLine.parse(raw, essentials.getSettings().getCurrencySymbol());
+        List<String> lines = output.getLines();
+        for (int row = 0; row < lines.size(); row++) {
+            EssentialsKitLine line = EssentialsKitLine.parse(lines.get(row), essentials.getSettings().getCurrencySymbol());
             if (!line.isItem()) {
                 continue;
             }
             try {
                 ItemStack item = decode(line.item());
                 if (!Materials.isAir(item)) {
-                    items.add(new KitContents.Entry(line.slot(), item));
+                    items.add(new KitContents.Entry(extraSlots.getOrDefault(row, line.slot()), item));
                 }
             } catch (Exception | LinkageError exception) {
                 unreadable++;
