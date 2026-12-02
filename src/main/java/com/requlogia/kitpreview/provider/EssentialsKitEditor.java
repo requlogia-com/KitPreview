@@ -26,7 +26,7 @@ public final class EssentialsKitEditor {
     private final Path source;
     private final List<String> original;
     private final List<String> draft;
-    private boolean slotsChanged;
+    private final List<Integer> originalSlots = new ArrayList<>();
 
     EssentialsKitEditor(IEssentials essentials, EssentialsKitProvider provider, String name) throws Exception {
         this.essentials = essentials;
@@ -41,6 +41,7 @@ public final class EssentialsKitEditor {
         }
         source = file.path();
         draft = new ArrayList<>(original);
+        rememberSlots();
     }
 
     EssentialsKitEditor(String currency, List<String> items) {
@@ -52,8 +53,14 @@ public final class EssentialsKitEditor {
         this.source = null;
         this.original = Collections.unmodifiableList(new ArrayList<>(items));
         this.draft = new ArrayList<>(items);
+        rememberSlots();
     }
 
+    private void rememberSlots() {
+        for (String line : original) {
+            originalSlots.add(EssentialsKitLine.parse(line, currency).slot());
+        }
+    }
     public List<EditableItem> items() {
         List<EditableItem> result = new ArrayList<>();
         for (int index = 0; index < draft.size(); index++) {
@@ -81,6 +88,7 @@ public final class EssentialsKitEditor {
 
     public void remove(int row) {
         draft.remove(row);
+        originalSlots.remove(row);
     }
 
     public void move(int row, int sourceSlot, int targetSlot, EditableItem target) {
@@ -92,9 +100,9 @@ public final class EssentialsKitEditor {
 
     public void copyTo(ItemStack item, int slot, EditableItem target) throws Exception {
         String line = "slot:" + slot + " " + encode(item);
-        slotsChanged = true;
         if (target == null) {
             draft.add(line);
+            originalSlots.add(-1);
         } else {
             draft.set(target.row(), line);
         }
@@ -102,9 +110,6 @@ public final class EssentialsKitEditor {
 
     public void position(int row, int slot) {
         EssentialsKitLine current = EssentialsKitLine.parse(draft.get(row), currency);
-        if (current.slot() != slot) {
-            slotsChanged = true;
-        }
         draft.set(row, current.atSlot(slot));
     }
 
@@ -113,33 +118,45 @@ public final class EssentialsKitEditor {
     }
 
     public boolean slotsChanged() {
-        return slotsChanged;
+        for (int row = 0; row < draft.size(); row++) {
+            if (EssentialsKitLine.parse(draft.get(row), currency).slot() != originalSlots.get(row)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     List<String> draftLines() {
         return Collections.unmodifiableList(new ArrayList<>(draft));
     }
 
-    public void save() throws Exception {
+    @FunctionalInterface
+    public interface SavePreviewLayout {
+        void save() throws Exception;
+    }
+
+    public void save(SavePreviewLayout preview) throws Exception {
         if (!changed()) {
             return;
         }
-        if (!activeItems().equals(original)) {
-            throw new IOException("The active kit changed. Open the editor again.");
-        }
-        EssentialsKitFile file = EssentialsKitFile.open(root, name);
-        if (!file.path().equals(source)) {
-            throw new IOException("The kit has moved to a different file. Open the editor again.");
-        }
-        if (Files.exists(root) && Files.isSameFile(root, file.path())) {
-            saveRoot(file);
-        } else {
-            saveSplitFile(file);
+        Kits kits = essentials.getKits();
+        synchronized (kits) {
+            if (!activeItems().equals(original)) {
+                throw new IOException("The active kit changed. Open the editor again.");
+            }
+            EssentialsKitFile file = EssentialsKitFile.open(root, name);
+            if (!file.path().equals(source)) {
+                throw new IOException("The kit has moved to a different file. Open the editor again.");
+            }
+            if (Files.exists(root) && Files.isSameFile(root, file.path())) {
+                saveRoot(kits, file, preview);
+            } else {
+                saveSplitFile(file, preview);
+            }
         }
     }
 
-    private void saveRoot(EssentialsKitFile file) throws Exception {
-        Kits kits = essentials.getKits();
+    private void saveRoot(Kits kits, EssentialsKitFile file, SavePreviewLayout preview) throws Exception {
         EssentialsConfiguration config = kits.getRootConfig();
         // Use EssentialsX's write queue for kits.yml so an in-flight /createkit save cannot race a file replacement.
         synchronized (config) {
@@ -155,27 +172,40 @@ public final class EssentialsKitEditor {
                 throw new IOException("The kit file has changed. Reload EssentialsX and open the editor again.");
             }
             itemNode.set(Collections.unmodifiableList(new ArrayList<>(draft)));
-            config.blockingSave();
+            byte[] written = null;
             try {
+                config.blockingSave();
+                byte[] current = Files.readAllBytes(file.path());
                 if (!Objects.equals(loader.load().node("kits", key, "items").raw(), draft)) {
                     throw new IOException("EssentialsX could not save the edited items to kits.yml.");
                 }
-            } catch (Exception exception) {
-                itemNode.set(original);
+                written = current;
+                reloadAndVerify(draft);
+                preview.save();
+            } catch (Exception | LinkageError exception) {
+                try {
+                    itemNode.set(original);
+                    if (written != null) {
+                        file.restore(written);
+                    }
+                    reloadAndVerify(original);
+                } catch (Exception | LinkageError rollback) {
+                    exception.addSuppressed(rollback);
+                }
                 throw exception;
             }
-            reloadAndVerify();
         }
     }
 
-    private void saveSplitFile(EssentialsKitFile file) throws Exception {
-        String replacement = file.replaceItems(original, draft);
+    private void saveSplitFile(EssentialsKitFile file, SavePreviewLayout preview) throws Exception {
+        byte[] replacement = file.replaceItems(original, draft);
         try {
-            reloadAndVerify();
+            reloadAndVerify(draft);
+            preview.save();
         } catch (Exception | LinkageError exception) {
             try {
                 file.restore(replacement);
-                essentials.getKits().reloadConfig();
+                reloadAndVerify(original);
             } catch (Exception | LinkageError rollback) {
                 exception.addSuppressed(rollback);
             }
@@ -183,9 +213,9 @@ public final class EssentialsKitEditor {
         }
     }
 
-    private void reloadAndVerify() throws Exception {
+    private void reloadAndVerify(List<String> expected) throws Exception {
         essentials.getKits().reloadConfig();
-        if (!activeItems().equals(draft)) {
+        if (!activeItems().equals(expected)) {
             throw new IOException("EssentialsX did not load the edited kit. Open the editor again.");
         }
     }

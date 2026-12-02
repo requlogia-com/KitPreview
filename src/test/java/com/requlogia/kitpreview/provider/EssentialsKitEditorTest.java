@@ -47,4 +47,21 @@ class EssentialsKitEditorTest {
         assertTrue(editor.changed());
         assertFalse(editor.slotsChanged());
     }
+
+    @Test
+    void undoingAMoveDoesNotSwitchLayoutWhenAnotherItemIsRemoved() {
+        EssentialsKitEditor editor = new EssentialsKitEditor("$", Arrays.asList(
+                "slot:0 diamond_sword 1",
+                "/say hello",
+                "slot:10 apple 5"
+        ));
+
+        editor.position(2, 12);
+        editor.remove(0);
+        assertTrue(editor.slotsChanged());
+        editor.position(1, 10);
+
+        assertFalse(editor.slotsChanged());
+        assertTrue(editor.changed());
+    }
 }

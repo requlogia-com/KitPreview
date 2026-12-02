@@ -270,29 +270,17 @@ final class EssentialsEditorMenu {
         }
         boolean switchLayout = draft.slotsChanged();
         try {
-            draft.save();
+            draft.save(() -> {
+                if (switchLayout) {
+                    styles.update(kit, section -> section.set("layout", PreviewLayout.INVENTORY.name()));
+                }
+            });
             player.sendMessage(MenuView.colorize(plugin.messages().text("editor.saved")));
         } catch (Exception | LinkageError exception) {
             report(exception);
             return;
         }
-        if (switchLayout) {
-            ensureInventoryLayout();
-        }
         back.run();
-    }
-
-    private void ensureInventoryLayout() {
-        MenuSettings settings = MenuSettings.read(plugin);
-        if (styles.get(kit).layout(settings) == PreviewLayout.INVENTORY) {
-            return;
-        }
-        try {
-            styles.update(kit, section -> section.set("layout", PreviewLayout.INVENTORY.name()));
-        } catch (Exception exception) {
-            plugin.getLogger().log(Level.WARNING, "Could not switch preview layout to INVENTORY for " + kit.id(), exception);
-            player.sendMessage(MenuView.colorize(plugin.messages().text("admin.save-failed")));
-        }
     }
 
     private void report(Throwable exception) {

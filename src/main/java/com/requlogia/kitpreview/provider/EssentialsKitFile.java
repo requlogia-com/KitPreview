@@ -120,17 +120,17 @@ final class EssentialsKitFile {
         return false;
     }
 
-    String replaceItems(List<String> expected, List<String> updated) throws IOException {
+    byte[] replaceItems(List<String> expected, List<String> updated) throws IOException {
         if (!items().equals(expected)) {
             throw new IOException("The kit file has changed. Reload EssentialsX and open the editor again.");
         }
         section.set("items", updated);
         String replacement = yaml.saveToString();
         AtomicFiles.replace(path, original, replacement);
-        return replacement;
+        return replacement.getBytes(StandardCharsets.UTF_8);
     }
 
-    void restore(String replacement) throws IOException {
-        AtomicFiles.replace(path, replacement.getBytes(StandardCharsets.UTF_8), new String(original, StandardCharsets.UTF_8));
+    void restore(byte[] replacement) throws IOException {
+        AtomicFiles.replace(path, replacement, new String(original, StandardCharsets.UTF_8));
     }
 }
