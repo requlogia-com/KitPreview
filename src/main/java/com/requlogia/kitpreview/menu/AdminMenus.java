@@ -136,7 +136,7 @@ public final class AdminMenus {
         if (click == ClickType.RIGHT) {
             update(player, kit, back, section -> section.set(key, null));
         } else {
-            AnvilTextInput.show(plugin, player, label, initial, () -> canManage(player),
+            AnvilTextInput.show(plugin, player, label, initial, key.equals("back-command"), () -> canManage(player),
                     value -> update(player, kit, back, section -> section.set(key, value)), back);
         }
     }

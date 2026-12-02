@@ -22,7 +22,9 @@ import org.bukkit.plugin.EventExecutor;
 import org.bukkit.plugin.PluginManager;
 
 import java.lang.reflect.Method;
+import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -76,18 +78,23 @@ public final class AnvilTextInput {
 
     static void show(KitPreviewPlugin plugin, Player player, String title, String initial,
                      BooleanSupplier allowed, Consumer<String> apply, Runnable cancel) {
+        show(plugin, player, title, initial, false, allowed, apply, cancel);
+    }
+
+    static void show(KitPreviewPlugin plugin, Player player, String title, String initial, boolean allowEmpty,
+                     BooleanSupplier allowed, Consumer<String> apply, Runnable cancel) {
         if (!allowed.getAsBoolean()) {
             return;
         }
         AnvilBridge bridge = bridge();
-        if (bridge != null && tryOpenAnvil(bridge, plugin, player, title, initial, allowed, apply, cancel)) {
+        if (bridge != null && tryOpenAnvil(bridge, plugin, player, title, initial, allowEmpty, allowed, apply, cancel)) {
             return;
         }
         openChatPrompt(plugin, player, title, initial, allowed, apply, cancel);
     }
 
     private static boolean tryOpenAnvil(AnvilBridge bridge, KitPreviewPlugin plugin, Player player, String title, String initial,
-                                        BooleanSupplier allowed, Consumer<String> apply, Runnable cancel) {
+                                        boolean allowEmpty, BooleanSupplier allowed, Consumer<String> apply, Runnable cancel) {
         Inventory top = null;
         AnvilSession session = null;
         boolean opened = false;
@@ -103,7 +110,7 @@ public final class AnvilTextInput {
             }
             ItemStack back = MenuView.icon(Material.COMPASS, plugin.messages().text("navigation.back"));
             ItemStack applyItem = MenuView.icon(Materials.stack("LIME_DYE"), plugin.messages().text("editor.apply"));
-            session = new AnvilSession(view, allowed, apply, cancel, applyItem);
+            session = new AnvilSession(player, view, allowEmpty, allowed, apply, cancel, applyItem);
             ANVIL_SESSIONS.put(top, session);
             top.setItem(0, paper);
             top.setItem(1, back);
@@ -142,15 +149,19 @@ public final class AnvilTextInput {
     }
 
     private static final class AnvilSession {
+        private final Player player;
         private final InventoryView view;
+        private final boolean allowEmpty;
         private final BooleanSupplier allowed;
         private final Consumer<String> apply;
         private final Runnable cancel;
         private final ItemStack applyItem;
 
-        private AnvilSession(InventoryView view, BooleanSupplier allowed, Consumer<String> apply,
+        private AnvilSession(Player player, InventoryView view, boolean allowEmpty, BooleanSupplier allowed, Consumer<String> apply,
                              Runnable cancel, ItemStack applyItem) {
+            this.player = player;
             this.view = view;
+            this.allowEmpty = allowEmpty;
             this.allowed = allowed;
             this.apply = apply;
             this.cancel = cancel;
@@ -197,7 +208,7 @@ public final class AnvilTextInput {
                 runNextTick(plugin, player, event.getInventory(), session.allowed, session.cancel);
             } else if (slot == 2 && bridge != null) {
                 String value = bridge.renameText(session.view);
-                if (value != null && !value.trim().isEmpty()) {
+                if (value != null && (session.allowEmpty || !value.trim().isEmpty())) {
                     runNextTick(plugin, player, event.getInventory(), session.allowed,
                             () -> session.apply.accept(value));
                 }
@@ -334,8 +345,21 @@ public final class AnvilTextInput {
                     if (session == null) {
                         return;
                     }
-                    prepareSetResult.invoke(event, session.applyItem.clone());
+                    String value = renameText(session.view);
+                    ItemStack result = session.applyItem.clone();
+                    // The client clears its predicted result on rename. A changed stack makes the server resend it.
+                    if (value != null && !value.isEmpty()) {
+                        MenuView.editMeta(result, meta -> meta.setLore(Collections.singletonList(value)));
+                    }
+                    prepareSetResult.invoke(event, result);
                     setRepairCost(session.view, 0);
+                    // The native anvil can deny the paper and cancel compass combination after this event.
+                    runNextTick(plugin, session.player, inventory, session.allowed, () -> {
+                        if (ANVIL_SESSIONS.get(inventory) == session && Objects.equals(value, renameText(session.view))) {
+                            inventory.setItem(2, result);
+                            setRepairCost(session.view, 0);
+                        }
+                    });
                 } catch (ReflectiveOperationException ignoredEx) {
                     // Ignore incompatible event instances.
                 }
@@ -384,7 +408,7 @@ public final class AnvilTextInput {
             try {
                 return (String) getRenameText.invoke(view);
             } catch (ReflectiveOperationException exception) {
-                return "";
+                return null;
             }
         }
 
